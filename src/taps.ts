@@ -227,17 +227,14 @@ export function createModuleSpecificNavigationTap(): Tap {
                 const commitId = repo.commit_id;
                 const filePathInRepo = repo.file_path_in_repo;
                 let rawSourceSpecifier: string | undefined = undefined;
-                if (repo.is_on_origin === true) {
+                // The generated copy may include local edits beyond the published commit.
+                if (module.source_file) {
+                    rawSourceSpecifier = module.source_file;
+                } else if (repo.is_on_origin === true) {
                     rawSourceSpecifier = `https://raw.githubusercontent.com/${repoName}/${commitId}${filePathInRepo}`;
                 } else {
-                    const localSource: string | undefined = module?.source_file;
-                    if (localSource) {
-                        rawSourceSpecifier = localSource;
-                    } else {
-                        // Guess: copy placed under public/output with 'src/' stripped
-                        const withoutSrc = (filePathInRepo as string).replace(/^\/?src\//, '');
-                        rawSourceSpecifier = `output/${withoutSrc}`;
-                    }
+                    const withoutSrc = (filePathInRepo as string).replace(/^\/?src\//, '');
+                    rawSourceSpecifier = `output/${withoutSrc}`;
                 }
                 console.log('ModuleSpecificNavigationTap: computed raw source specifier', {
                     moduleName,

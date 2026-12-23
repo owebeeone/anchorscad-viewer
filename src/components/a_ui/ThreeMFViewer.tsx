@@ -2,8 +2,9 @@
 import { Canvas, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Stage, ArcballControls, GizmoHelper, GizmoViewport } from '@react-three/drei';
-import { ThreeMFLoader } from 'three-stdlib';
-import { Suspense, useEffect, useRef, useLayoutEffect } from 'react';
+import { ThreeMFLoader, type ArcballControls as Arcball } from 'three-stdlib';
+import { Suspense, useRef, useLayoutEffect, useState } from 'react';
+import { fitCenteredCamera, previewCamera } from './fitCenteredCamera';
 import ViewerControls from './ViewerControls';
 import { useGripSetter } from '@owebeeone/grip-react';
 import { MODEL_LOAD_ERROR_TAP } from '../../grips';
@@ -11,11 +12,11 @@ import ErrorBoundary from '../ErrorBoundary';
 
 function ThreeMFModel({ url }: { url: string }) {
     const scene = useLoader(ThreeMFLoader, url);
-    const modelReadyRef = useRef(false);
+    const [radius, setRadius] = useState(0);
     
     // Normalize materials to reduce specular tinting and disable tone mapping
     // for closer color parity with the PNG preview
-    useEffect(() => {
+    useLayoutEffect(() => {
         scene.traverse((obj: any) => {
             const mat = obj?.material;
             const apply = (m: any) => {
@@ -26,94 +27,32 @@ function ThreeMFModel({ url }: { url: string }) {
             };
             if (Array.isArray(mat)) mat.forEach(apply); else apply(mat);
         });
-        
-        // Mark model as ready after materials are processed
-        modelReadyRef.current = true;
     }, [scene]);
 
-    // Fit camera to object and set desired orientation similar to PNG
-    const { camera } = useThree();
-    const controls = useThree((s: any) => s.controls) as any;
-    useEffect(() => {
-        // Wait for model to be ready before positioning camera
-        const checkAndPositionCamera = () => {
-            if (!modelReadyRef.current) {
-                // Model not ready yet, check again in next frame
-                requestAnimationFrame(checkAndPositionCamera);
-                return;
-            }
-            
-            try {
-                // Compute bounding sphere of the scene
-                const box = new THREE.Box3().setFromObject(scene);
-                const center = box.getCenter(new THREE.Vector3());
-                const radius = box.getSize(new THREE.Vector3()).length() * 0.5;
-                
-                // Only position camera if we have valid bounds
-                if (radius > 0) {
-                    const phi = THREE.MathUtils.degToRad(55);
-                    const theta = THREE.MathUtils.degToRad(45);
-                    const fov = (camera as THREE.PerspectiveCamera).fov ?? 50;
-                    const distance = radius / Math.sin(THREE.MathUtils.degToRad(fov) / 2) * 1.2;
-                    const offset = new THREE.Vector3().setFromSphericalCoords(distance, phi, theta);
-                    camera.up.set(0, 0, 1);
-                    camera.position.copy(center.clone().add(offset));
-                    camera.lookAt(center);
-                    if (controls?.target) {
-                        controls.target.copy(center);
-                        controls.update?.();
-                    }
-                }
-            } catch (error) {
-                console.warn('Failed to position camera:', error);
-            }
-        };
-        
-        // Start checking for model readiness
-        checkAndPositionCamera();
-    }, [scene, camera, controls]);
-    return <primitive object={scene} />;
+    // Mount Stage only after the loader resolves. Center supplies the real
+    // radius and moves the model to the origin before we frame it.
+    const { camera, size, invalidate } = useThree();
+    const controls = useThree(state => state.controls) as Arcball | null;
+    useLayoutEffect(() => {
+        if (!(camera instanceof THREE.PerspectiveCamera) || !controls) return;
+        if (!fitCenteredCamera(camera, radius, size.width, size.height)) return;
+        controls.target.set(0, 0, 0);
+        controls.update();
+        invalidate();
+    }, [camera, controls, radius, size.width, size.height, invalidate]);
+
+    return (
+        <Stage adjustCamera={false} center={{ onCentered: ({ boundingSphere }) => setRadius(boundingSphere.radius) }}
+               environment={null} intensity={1.0} shadows={{ type: 'contact', opacity: 0.2, blur: 2 }}>
+            <primitive object={scene} />
+        </Stage>
+    );
 }
 
 export default function ThreeMFViewer({ threeMfPath, pngPath }: { threeMfPath: string; pngPath?: string }) {
-    const modelGroupRef = useRef<any>(null);
     const glRef = useRef<any>(null);
     const invalidateRef = useRef<(() => void) | null>(null);
     const setLoadError = useGripSetter(MODEL_LOAD_ERROR_TAP);
-
-    useLayoutEffect(() => {
-        const tick = () => window.dispatchEvent(new Event('resize'));
-        const t = window.setTimeout(tick, 50);
-        return () => window.clearTimeout(t);
-    }, [threeMfPath]);
-
-    // Dispose previous model resources when switching files to avoid GPU leaks
-    useEffect(() => {
-        return () => {
-            const group: any = (modelGroupRef as any).current;
-            if (!group) return;
-            group.traverse((obj: any) => {
-                if (obj.geometry && typeof obj.geometry.dispose === 'function') {
-                    obj.geometry.dispose();
-                }
-                const material = obj.material;
-                if (material) {
-                    if (Array.isArray(material)) {
-                        material.forEach((m) => m && typeof m.dispose === 'function' && m.dispose());
-                    } else if (typeof material.dispose === 'function') {
-                        material.dispose();
-                    }
-                    // Best-effort dispose of material textures
-                    for (const key in material) {
-                        const value = (material as any)[key];
-                        if (value && typeof value.dispose === 'function' && value.isTexture) {
-                            value.dispose();
-                        }
-                    }
-                }
-            });
-        };
-    }, [threeMfPath]);
 
     const handleCreated = ({ gl, invalidate }: any) => {
         const canvas: HTMLCanvasElement = gl.domElement;
@@ -191,7 +130,7 @@ export default function ThreeMFViewer({ threeMfPath, pngPath }: { threeMfPath: s
                     frameloop="demand"
                     gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
                     onCreated={handleCreated}
-                    camera={{ position: [2, 2, 2], fov: 50 }}
+                    camera={previewCamera}
                 >
                     <ambientLight intensity={0.5} color={0xafffff} />
                     <directionalLight 
@@ -206,13 +145,9 @@ export default function ThreeMFViewer({ threeMfPath, pngPath }: { threeMfPath: s
                         color={0xa0c0af}
                     />
 
-                    <Stage environment={null as any} intensity={1.0} shadows={{ type: 'contact', opacity: 0.2, blur: 2 }}>
-                        <group ref={modelGroupRef as any} key={threeMfPath}>
-                            <Suspense fallback={null}>
-                                {threeMfPath && <ThreeMFModel key={threeMfPath} url={threeMfPath} />}
-                            </Suspense>
-                        </group>
-                    </Stage>
+                    <Suspense fallback={null}>
+                        {threeMfPath && <ThreeMFModel key={threeMfPath} url={threeMfPath} />}
+                    </Suspense>
                     <ArcballControls makeDefault enablePan />
                     <GizmoHelper alignment="bottom-left" margin={[80, 80]}>
                         <GizmoViewport axisColors={["#ff3653", "#8adb00", "#2c8fff"]} labelColor="white" />

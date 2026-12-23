@@ -11,7 +11,7 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@owebeeone/grip-react": "file:../grip-react",
+    "@owebeeone/grip-react": "0.3.0",
     "@react-three/drei": "^9.105.6",
     "@react-three/fiber": "^8.16.6",
     "bezier-spline-eval": "^0.1.0",

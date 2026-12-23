@@ -1,7 +1,8 @@
 import { Canvas, useLoader, useThree } from '@react-three/fiber';
 import { ArcballControls, GizmoHelper, GizmoViewport } from '@react-three/drei';
-import { STLLoader } from 'three-stdlib';
-import { Suspense, useEffect, useRef, useLayoutEffect } from 'react';
+import { fitCenteredCamera, previewCamera } from './fitCenteredCamera';
+import { STLLoader, type ArcballControls as Arcball } from 'three-stdlib';
+import { Suspense, useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import ViewerControls from './ViewerControls';
 import { useGripSetter } from '@owebeeone/grip-react';
@@ -12,29 +13,18 @@ function StlModel({ url }: { url: string }) {
     console.log('StlModel: Loading STL from URL:', url);
     const geometry = useLoader(STLLoader, url);
     console.log('StlModel: Successfully loaded geometry:', geometry);
-    const { camera } = useThree();
-    const controls = useThree((s: any) => s.controls) as any;
+    const { camera, size, invalidate } = useThree();
+    const controls = useThree(state => state.controls) as Arcball | null;
 
-    useEffect(() => {
-        try {
-            geometry.computeBoundingSphere();
-            const bs = geometry.boundingSphere;
-            if (!bs) return;
-            const center = bs.center.clone();
-            // Desired isometric-ish angles matching PNG reference
-            const phi = THREE.MathUtils.degToRad(55);
-            const theta = THREE.MathUtils.degToRad(45);
-            const fov = (camera as THREE.PerspectiveCamera).fov ?? 50;
-            const radius = bs.radius;
-            const distance = radius / Math.sin(THREE.MathUtils.degToRad(fov) / 2) * 1.2;
-            const offset = new THREE.Vector3().setFromSphericalCoords(distance, phi, theta);
-            camera.up.set(0, 0, 1);
-            camera.position.copy(center.clone().add(offset));
-            camera.lookAt(center);
-            (controls?.target ?? camera)?.copy?.(center);
-            controls?.update?.();
-        } catch {}
-    }, [geometry, camera, controls]);
+    useLayoutEffect(() => {
+        if (!(camera instanceof THREE.PerspectiveCamera) || !controls) return;
+        geometry.computeBoundingSphere();
+        const sphere = geometry.boundingSphere;
+        if (!sphere || !fitCenteredCamera(camera, sphere.radius, size.width, size.height, sphere.center)) return;
+        controls.target.copy(sphere.center);
+        controls.update();
+        invalidate();
+    }, [geometry, camera, controls, size.width, size.height, invalidate]);
     return (
         <mesh geometry={geometry}>
             <meshStandardMaterial color="#b8a60b" />
@@ -121,7 +111,7 @@ export default function ThreeDViewer({ stlPath, pngPath }: { stlPath: string; pn
                 onReset={() => setLoadError(undefined)}
             >
                 <Canvas
-                    camera={{ position: [2, 2, 2], fov: 50 }}
+                    camera={previewCamera}
                     gl={{ preserveDrawingBuffer: true }}
                     onCreated={handleCreated}
                     frameloop="demand"

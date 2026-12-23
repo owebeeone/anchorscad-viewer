@@ -11,6 +11,8 @@ It loads a pre-generated `public/status.json`, presents navigation over modules,
 
 ## Quick start
 
+Grip React is installed from the npm registry using the version in `package-lock.json`. No sibling Grip checkout is required. For a standalone checkout, place the runner output (`status.json` and `output/`) under `public/` before starting Vite.
+
 Prerequisites:
 - Node.js 18+
 
@@ -18,7 +20,7 @@ Install and run:
 
 ```bash
 cd anchorscad-viewer
-npm install
+npm ci
 npm run dev
 ```
 
@@ -90,4 +92,4 @@ All atom taps are constructed with `createAtomValueTap` in `src/taps.ts` and reg
 - Use `useGrip` for reading, `useGripSetter` for writing atom values
 
 ## Licensing
-This demo is part of the AnchorSCAD dev workspace and intended as a reference for integrating `@owebeeone/grip-react` in real-world apps.
+This demo is part of the AnchorSCAD workzone and intended as a reference for integrating `@owebeeone/grip-react` in real-world apps.
