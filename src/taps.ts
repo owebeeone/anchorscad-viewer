@@ -48,6 +48,7 @@ import {
     CURRENT_SOURCE_RAW_URL,
     CURRENT_SOURCE_LINE_NUMBER,
     CURRENT_3MF_PATH,
+    CURRENT_GLB_PATH,
     CURRENT_STDERR_LEN,
     CURRENT_OPENSCAD_STDERR_PATH,
     CURRENT_OPENSCAD_STDERR_LEN,
@@ -264,6 +265,7 @@ export function createModelResourceProviderTap(): Tap {
         pngPath: typeof CURRENT_PNG_PATH;
         scadPath: typeof CURRENT_SCAD_PATH;
         threeMfPath: typeof CURRENT_3MF_PATH;
+        glbPath: typeof CURRENT_GLB_PATH;
         graphPath: typeof CURRENT_GRAPH_SVG_PATH;
         stderrPath: typeof CURRENT_STDERR_PATH;
         sourceGithubUrl: typeof CURRENT_SOURCE_GITHUB_URL;
@@ -275,7 +277,7 @@ export function createModelResourceProviderTap(): Tap {
         provides: [
             CURRENT_MODEL_DATA, CURRENT_MODEL_PARTS, CURRENT_STL_PATH,
             CURRENT_PNG_PATH, CURRENT_SCAD_PATH, CURRENT_GRAPH_SVG_PATH, CURRENT_STDERR_PATH,
-            CURRENT_SOURCE_GITHUB_URL, CURRENT_SOURCE_LINE_NUMBER, CURRENT_3MF_PATH,
+            CURRENT_SOURCE_GITHUB_URL, CURRENT_SOURCE_LINE_NUMBER, CURRENT_3MF_PATH, CURRENT_GLB_PATH,
             CURRENT_OPENSCAD_STDERR_PATH, CURRENT_OPENSCAD_STDERR_LEN, CURRENT_PATHS_HTML_PATH
         ],
         homeParamGrips: [RAW_STATUS_JSON],
@@ -415,6 +417,7 @@ export function createModelResourceProviderTap(): Tap {
             updates.set(CURRENT_MODEL_PARTS, partsArray);
             updates.set(CURRENT_STL_PATH, currentData?.stl_file);
             updates.set(CURRENT_3MF_PATH, currentData?.f3mf_file);
+            updates.set(CURRENT_GLB_PATH, currentData?.glb_file);
             updates.set(CURRENT_PNG_PATH, currentData?.png_file);
             updates.set(CURRENT_PATHS_HTML_PATH, currentData?.path_html_file);
             updates.set(CURRENT_SCAD_PATH, currentData?.scad_file);

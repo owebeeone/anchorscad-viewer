@@ -28,7 +28,7 @@ export const SELECTED_EXAMPLE_NAME_TAP = defineGrip<AtomTapHandle<string | undef
 export const SELECTED_PART_NAME_TAP = defineGrip<AtomTapHandle<string | undefined>>('Selection.PartName.Tap');
 
 // --- UI State Grips ---
-export type ViewerTab = 'PNG' | 'STL' | '3MF' | 'Graph' | 'Paths' | 'Code' | 'Scad' | 'Error' | 'OpenSCAD Error';
+export type ViewerTab = 'PNG' | 'STL' | '3MF' | 'GLB' | 'Graph' | 'Paths' | 'Code' | 'Scad' | 'Error' | 'OpenSCAD Error';
 export const ACTIVE_TAB = defineGrip<ViewerTab>('UI.ActiveTab', 'PNG');
 export const ACTIVE_TAB_TAP = defineGrip<AtomTapHandle<ViewerTab>>('UI.ActiveTab.Tap');
 
@@ -60,6 +60,7 @@ export const MODULE_FILTER_ERRORS_ONLY_TAP = defineGrip<AtomTapHandle<boolean>>(
 export const CURRENT_MODEL_DATA = defineGrip<any | undefined>('Model.Data');
 export const CURRENT_MODEL_PARTS = defineGrip<any[] | undefined>('Model.Parts');
 export const CURRENT_STL_PATH = defineGrip<string | undefined>('Model.StlPath');
+export const CURRENT_GLB_PATH = defineGrip<string | undefined>('Model.GlbPath');
 export const CURRENT_3MF_PATH = defineGrip<string | undefined>('Model.3mfPath');
 export const CURRENT_PNG_PATH = defineGrip<string | undefined>('Model.PngPath');
 export const CURRENT_SCAD_PATH = defineGrip<string | undefined>('Model.ScadPath');

@@ -10,6 +10,7 @@ import {
   CURRENT_STDERR_PATH,
   CURRENT_SOURCE_GITHUB_URL,
   CURRENT_3MF_PATH,
+  CURRENT_GLB_PATH,
   CURRENT_STDERR_LEN,
   CURRENT_OPENSCAD_STDERR_PATH,
   CURRENT_OPENSCAD_STDERR_LEN,
@@ -21,7 +22,7 @@ import SvgViewer from "./a_ui/SvgViewer";
 import CodeViewer from "./a_ui/CodeViewer";
 import SourceCodeViewer from "./a_ui/SourceCodeViewer";
 import ErrorLogViewer from "./a_ui/ErrorLogViewer";
-import ThreeMFViewer from "./a_ui/ThreeMFViewer";
+import SceneViewer from "./a_ui/SceneViewer";
 import SvgPathsViewer from "./a_ui/SvgPathsViewer";
 import SlidingTabs from "./a_ui/SlidingTabs";
 import PartSelector from "./PartSelector";
@@ -30,6 +31,7 @@ import PartSelector from "./PartSelector";
 
 export default function ModelDetailView() {
   const stlPath = useGrip(CURRENT_STL_PATH);
+  const glbPath = useGrip(CURRENT_GLB_PATH);
   const threeMfPath = useGrip(CURRENT_3MF_PATH);
   const pngPath = useGrip(CURRENT_PNG_PATH);
   const scadPath = useGrip(CURRENT_SCAD_PATH);
@@ -56,7 +58,7 @@ export default function ModelDetailView() {
 //     stderrPath,
 //   });
 
-  if (!stlPath && !scadPath && !svgPath && !stderrPath) {
+  if (!glbPath && !threeMfPath && !stlPath && !scadPath && !svgPath && !stderrPath) {
     return (
       <div className="flex items-center justify-center h-full text-gray-500">
         Select a model to view details
@@ -68,6 +70,7 @@ export default function ModelDetailView() {
     { name: "PNG" as const, tab_title: "PNG", path: pngPath },
     { name: "STL" as const, tab_title: "3D (stl)", path: stlPath },
     { name: "3MF" as const, tab_title: "3D (3mf)", path: threeMfPath },
+    { name: "GLB" as const, tab_title: "3D (glb)", path: glbPath },
     { name: "Graph" as const, tab_title: "Graph", path: svgPath },
     { name: "Paths" as const, tab_title: "Paths", path: pathsDoc ? "available" : undefined },
     { name: "Code" as const, tab_title: "Code", path: sourceLink },
@@ -80,8 +83,9 @@ export default function ModelDetailView() {
     },
   ].filter((tab) => tab.path);
 
+  const visibleTab = tabs.find(tab => tab.name === activeTab)?.name ?? tabs[0]?.name;
   const renderActiveTab = () => {
-    switch (activeTab) {
+    switch (visibleTab) {
       case "PNG":
         return pngPath ? (
           <PngViewer pngPath={pngPath} />
@@ -99,13 +103,16 @@ export default function ModelDetailView() {
           </div>
         );
       case "3MF":
-        return threeMfPath ? (
-          <ThreeMFViewer threeMfPath={threeMfPath} pngPath={pngPath} />
+      case "GLB": {
+        const url = visibleTab === "GLB" ? glbPath : threeMfPath;
+        return url ? (
+          <SceneViewer key={url} url={url} format={visibleTab} pngPath={pngPath} />
         ) : (
           <div className="flex items-center justify-center h-full text-gray-500">
             Loading 3D model...
           </div>
         );
+      }
       case "Graph":
         return svgPath ? (
           <SvgViewer svgPath={svgPath} />
@@ -159,7 +166,7 @@ export default function ModelDetailView() {
       <div className="flex-shrink-0 border-b border-gray-700 bg-gray-800">
         <SlidingTabs
           tabs={tabs}
-          activeTab={activeTab || "PNG"}
+          activeTab={visibleTab || "PNG"}
           setActiveTab={setActiveTab}
         />
       </div>
