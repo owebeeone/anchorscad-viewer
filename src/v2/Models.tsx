@@ -1,8 +1,8 @@
 import { GripInput, useGrip } from '@owebeeone/grip-react'
 import { failures, REVEAL, REVEAL_TAP, GALLERY, CURRENT, MODULE, MODULE_TAP, SELECT, SELECTIONS, SEARCH, SEARCH_TAP, type Example } from './gallery'
-import { DESKTOP_CURRENT, DESKTOP_CURRENT_TAP } from '@grythjs/desktop'
+import { RESPONSIVE_ACTIONS, DESKTOP_CURRENT, DESKTOP_CURRENT_TAP } from '@grythjs/desktop'
 import { useOpenReport, useCreateDesktop, useRevealInspection } from './shell/Navigation'
-import { FOCUS_TAB } from './shell/state'
+import { FOCUS_TAB, FULL_SCREEN, TOGGLE_SCREEN } from './shell/state'
 import { identityOf } from './selection'
 import './models.css'
 
@@ -54,7 +54,15 @@ export function Errors() {
   </section>
 }
 
-export function Models() {
+export function Models({tabId}: {tabId:string}) {
+  const actions = useGrip(RESPONSIVE_ACTIONS)
+  const full = useGrip(FULL_SCREEN)
+  const toggle = useGrip(TOGGLE_SCREEN)
+  const expand = !full && <button className="models-expand" aria-label="Full screen Models" title="Full screen Models"
+    onClick={() => {
+      actions?.reveal(tabId)
+      toggle?.()
+    }}>⛶</button>
   const gallery = useGrip(GALLERY)
   const query = (useGrip(SEARCH) ?? '').trim().toLowerCase()
   const picked = useGrip(REVEAL)
@@ -89,9 +97,18 @@ export function Models() {
     scrollToSelection?.update(n => n+1)
     reveal(item)
   }
-  return <section className="gallery-browser">
-    <GripInput grip={SEARCH} tapGrip={SEARCH_TAP} type="search" placeholder={'Find a model…'}
-      aria-label={'Find a model'} />
+  return <section className="gallery-browser model-browser" data-stage={module ? 'examples' : 'modules'}>
+    {module && <header className="module-heading">
+      <button onClick={() => browse?.set('')} aria-label="Back to modules">← Modules</button>
+      <strong title={module}>{module.split('.').pop()}</strong>
+      <small>{examples.length}</small>
+      {expand}
+    </header>}
+    <div className="module-search">
+      <GripInput grip={SEARCH} tapGrip={SEARCH_TAP} type="search" placeholder={'Find a model…'}
+        aria-label={'Find a model'} />
+      {!module && expand}
+    </div>
     <div className="module-list" role="group" aria-label="Modules" key={query}>
       {modules.map(name => {
         const group = groups.get(name)

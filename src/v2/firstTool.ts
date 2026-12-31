@@ -6,7 +6,7 @@ export const formats = [
 ] as const
 export type Format = typeof formats[number]
 export const labels: Record<Format,string> = {
-  'test-view': 'PNG', glb: 'GLB',
+  'test-view': 'PNG', glb: '3D',
   paths: 'Paths', graph: 'Graph', python: 'Python source', scad: 'Generated SCAD',
   logs: 'Runner log',
 }

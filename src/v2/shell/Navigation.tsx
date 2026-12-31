@@ -18,7 +18,7 @@ import { forgetDesktop, resetAll, isolated, preferredViewer, savePreferredViewer
 import { available, firstTool, formats, isFormat, labels, preferenceKey, type Format } from '../firstTool'
 import { usePlacement } from './placement'
 import { ASSISTANCE, STATUS } from './slots'
-import { ARRANGE, ARRANGE_TAP, FOCUS_TAB, TOGGLE_SCREEN, FULL_SCREEN, PANEL, PANEL_TAP, STARTUP, STARTUP_TAP } from './state'
+import { ARRANGE, ARRANGE_TAP, FOCUS_TAB, HOLD_DESKTOP, TOGGLE_SCREEN, FULL_SCREEN, PANEL, PANEL_TAP, STARTUP, STARTUP_TAP } from './state'
 
 // Page-local prompts and errors. Only the preference is saved.
 function pageAtom<T>(name: string, initial: T) {
@@ -27,8 +27,7 @@ function pageAtom<T>(name: string, initial: T) {
   grok.registerTap(createAtomValueTap(value, { initial, handleGrip: handle }))
   return { value, handle }
 }
-interface Prompt { owner: string, busy?: boolean, error?: string }
-const visits = pageAtom<number[]>('RecentDesktops', [])
+interface Prompt { owner: string, desktop?: number, busy?: boolean, error?: string }
 const confirmation = pageAtom<Prompt | null>('Confirmation', null)
 const failure = pageAtom('Shell.Error', '')
 const preferred = preferredViewer()
@@ -114,36 +113,43 @@ function promptBinding(dialog: HTMLDialogElement | null) {
   return () => { dialog.close() }
 }
 
-function Confirmation({owner, forget}: {owner: string, forget?: number}) {
+function Confirmation({owner}: {owner: string}) {
   const Status = useGrip(STATUS)
   const Assist = useGrip(ASSISTANCE)
   const prompt = useGrip(confirmation.value)
   const update = useGrip(confirmation.handle)
   const ids = useDesktopIds()
   const selections = useGrip(SELECTIONS)
-  const recent = useGrip(visits.value) ?? []
+  const current = useGrip(DESKTOP_CURRENT) ?? 1
   if (!prompt || prompt.owner !== owner) { return null }
+  const forget = prompt.desktop
   const item = forget && selections?.[forget]
-  const label = forget ? 'Forget desktop ' + forget : 'Reset all layouts'
+  const protectedDesktop = forget === current
+  const label = protectedDesktop ? 'Desktop ' + current + ' is active' :
+    forget ? 'Remove desktop ' + forget : 'Reset all layouts'
   const cancel = () => { if (!update?.get()?.busy) { update?.set(null) } }
   const accept = async () => {
-    if (!update || update.get()?.busy) { return }
-    update.set({ owner, busy: true })
+    if (protectedDesktop || !update || update.get()?.busy) { return }
+    update.set({ owner, desktop: forget, busy: true })
     try {
       if (forget) {
-        const survivors = [...new Set([...recent, ...ids])].filter(id => id !== forget && ids.includes(id))
-        await forgetDesktop(forget, survivors)
+        await forgetDesktop(forget, ids, current)
       }
       else { await resetAll(ids) }
       update.set(null)
     } catch (error) {
-      update.set({owner, error: 'Changes were not saved. ' + String(error)})
+      update.set({owner, desktop: forget, error: 'Changes were not saved. ' + String(error)})
     }
   }
   return <dialog ref={promptBinding} className="anchor-confirm" aria-label={label}
     onKeyDown={event => event.stopPropagation()}
     onCancel={event => { event.stopPropagation(); event.preventDefault(); cancel() }}>
     {import.meta.env.DEV && (forget ? Assist && <Assist /> : Status && <Status />)}
+    {protectedDesktop ? <>
+      <h3>{label}</h3>
+      <p>Switch to another desktop before removing this one.</p>
+      <button onClick={cancel}>OK</button>
+    </> : <>
     <h3>{label}?</h3>
     {forget ? <p>Remove Desktop {forget} · {item ? item.shape + ' · ' + item.name : 'Choose an example'} and its saved views and layout.
       Other desktops and gallery files will stay intact.</p>
@@ -153,6 +159,7 @@ function Confirmation({owner, forget}: {owner: string, forget?: number}) {
     {prompt.error && <p role="alert">{prompt.error}</p>}
     <button disabled={prompt.busy} onClick={cancel}>Cancel</button>
     <button disabled={prompt.busy} onClick={accept}>{label}</button>
+    </>}
   </dialog>
 }
 
@@ -238,7 +245,8 @@ export function useRevealInspection() {
     if (!active) { place(first) }
     else if (!current && viewers.length === 1 && active.facet === 'test-view' && first !== active.facet) {
       if (place(first, active.id)) { actions?.close(active.id) }
-    } else if (!current || layout?.variant.id === 'single' || !Object.values(layout?.arrangement.selected ?? {}).includes(active.id)) {
+    } else if (!current || layout?.variant.id === 'single' ||
+      window.matchMedia('(max-height: 500px), (max-width: 699px)').matches || !Object.values(layout?.arrangement.selected ?? {}).includes(active.id)) {
       actions?.reveal(active.id)
       focusTab?.(active.id)
     }
@@ -340,6 +348,8 @@ function ViewerButtons() {
 }
 
 export function Sidebar() {
+  const hold = useGrip(HOLD_DESKTOP)
+  const full = useGrip(FULL_SCREEN)
   const create = useCreateDesktop()
   const gallery = useGrip(GALLERY)
   const toggle = useGrip(TOGGLE_SCREEN)
@@ -351,6 +361,9 @@ export function Sidebar() {
   const debug = useGrip(DESKTOP_DEBUG_SIDEBAR_TAP)
   const Assistance = useGrip(ASSISTANCE)
   const { panel, current, selections, actions, layout, tabs, views, selected, neighbour, canPlace, finish, reveal, launch, launchViewer } = useViewerActions()
+  const offerRemoval = (id:number) => {
+    if (ask && !ask.get()) { ask.set({owner:'remove', desktop:id}) }
+  }
   return <nav aria-label="AnchorSCAD navigation">
     <section><h3>Browse</h3>
       <button onClick={() => launch('models')}>Models</button>
@@ -362,12 +375,20 @@ export function Sidebar() {
     <section><h3>Desktops</h3>
       <button onClick={() => { if (create()) { panel?.set(null) } }}>New desktop</button>
       {error && <p role="alert">{error}</p>}
-      {ids.map(id => <button key={id} aria-current={id === current ? 'page' : undefined}
-        onClick={() => { switchTo?.set(id); finish() }}>
+      {ids.map(id => <button key={id} className="desktop-choice"
+        title="Long press or right-click to remove this desktop"
+        onPointerDown={event => hold?.(event.nativeEvent, () => offerRemoval(id))}
+        onContextMenu={event => {
+          event.preventDefault()
+          offerRemoval(id)
+        }}
+        aria-current={id === current ? 'page' : undefined}
+        onClick={() => { if (!ask?.get()) { switchTo?.set(id); finish() } }}>
         {id === current && '✓ '}Desktop {id} · {selections?.[id]
           ? <>{selections[id].shape} · {selections[id].name}<br /><small>{selections[id].module}</small></>
           : 'Choose an example'}</button>)}
     </section>
+    <Confirmation owner="remove" />
     <section><h3>Open views</h3>
       {tabs.filter(t=>t.here && t.facet==='report').map(t=><button key={t.id} onClick={()=>reveal(t)}>
         Error report · {String(t.params?.errorModule ?? '')}
@@ -416,10 +437,9 @@ export function Sidebar() {
       })}
     </details>
     <details><summary>Desktop</summary>
-      <button onClick={() => { panel?.set(null); toggle?.() }}>Full screen</button>
+      <button onClick={() => { panel?.set(null); toggle?.() }}>{full ? 'Exit full screen' : 'Full screen'}</button>
       <button onClick={() => { actions?.reset(); finish() }}>Reset current layout</button>
-      <button onClick={() => ask?.set({owner:'forget'})}>Forget this desktop…</button>
-      <Confirmation owner="forget" forget={current} />
+      <p>Long press or right-click an inactive desktop to remove it.</p>
     </details>
     <section><h3>Settings and help</h3>
       <button onClick={() => launch('settings')}>Settings</button>
@@ -451,25 +471,37 @@ function FullScreenSpace() {
   const layout = useGrip(RESPONSIVE_LAYOUT)
   if (!layout) { return null }
   const {tree,selected,groups} = layout.arrangement
+  // In short landscape or portrait, enlarge the focused pane without
+  // modifying the saved split layout. Menu actions can still reveal any tab.
+  const focus = layout.focused
+  const compact = focus && Object.values(selected).includes(focus) ?
+    <style>{'@media (max-height: 500px), (max-width: 699px) {'+
+      '.responsive-workspace > .responsive-splitter,'+
+      '.responsive-workspace > .responsive-group:not(:has(#responsive-tab-'+CSS.escape(focus)+')),'+
+      '.responsive-workspace > .responsive-body:not(#responsive-body-'+CSS.escape(focus)+'){display:none!important}'+
+      '.responsive-workspace > .responsive-group:has(#responsive-tab-'+CSS.escape(focus)+'){inset:0!important;width:100%!important;height:100%!important}'+
+      '#responsive-body-'+CSS.escape(focus)+'{left:0!important;width:100%!important;height:calc(100% - 40px)!important}}'}</style>
+    : null
+  if (focus && layout.views.some(v=>v.id===focus && ['models','errors'].includes(v.facet))) { return compact }
   const left = tree.children?.[0]
-  if (!left || left.children || tree.direction !== 'row') { return null }
+  if (!left || left.children || tree.direction !== 'row') { return compact }
   const nav = layout.rects.get(left.id)
-  if (!nav || nav.x !== 0 || !groups[left.id]?.length) { return null }
+  if (!nav || nav.x !== 0 || !groups[left.id]?.length) { return compact }
   const tools = new Map(layout.views.map(view=>[view.id,view.facet]))
-  if (!groups[left.id].every(id=>['models','errors'].includes(tools.get(id) ?? ''))) { return null }
+  if (!groups[left.id].every(id=>['models','errors'].includes(tools.get(id) ?? ''))) { return compact }
   const rules:string[] = []
   for (const [group,rect] of layout.rects) {
     if (group === left.id || Math.abs(rect.x-nav.w)>8) { continue }
     const id = selected[group]
-    if (!id || !isFormat(tools.get(id) ?? '')) { return null }
+    if (!id || !isFormat(tools.get(id) ?? '')) { return compact }
     const key = CSS.escape(id)
     rules.push('.responsive-group:has(#responsive-tab-'+key+'){left:0!important;width:'+(rect.x+rect.w)+'px!important}',
       '#responsive-body-'+key+'{left:3px!important;width:'+(rect.x+rect.w-6)+'px!important}')
   }
-  if (!rules.length) { return null }
-  return <style>{rules.join('') +
+  if (!rules.length) { return compact }
+  return <>{compact}<style>{'@media (min-width:700px) and (min-height:501px){'+rules.join('') +
     '.responsive-group:first-of-type, .responsive-body[data-gryth-tool="models"],.responsive-body[data-gryth-tool="errors"],' +
-    '.responsive-workspace > :nth-child(1 of .responsive-splitter){display:none!important}'}</style>
+    '.responsive-workspace > :nth-child(1 of .responsive-splitter){display:none!important}}'}</style></>
 }
 
 function SharedView() {
@@ -502,7 +534,6 @@ function SharedView() {
 
 export function Navigation() {
   const current = useGrip(DESKTOP_CURRENT) ?? 1
-  const visited = useGrip(visits.handle)
   const example = useGrip(CURRENT)
   const gallery = useGrip(GALLERY)
   const error = useGrip(failure.value)
@@ -514,28 +545,22 @@ export function Navigation() {
   const handle = useGrip(PANEL_TAP)
   const menu = panel === 'menu'
   const dismiss = () => handle?.set(null)
-  if (full) {
-    return <><FullScreenSpace/><button className="anchor-restore" onClick={toggle}>Restore</button></>
-  }
   return <>
-    {isolated && <div className="anchor-notice" role="status">Changes in this window won’t be saved
+    {full && <FullScreenSpace/>}
+    {!full && isolated && <div className="anchor-notice" role="status">Changes in this window won’t be saved
       <button onClick={() => location.reload()}>Reload</button></div>}
-    {gallery?.warning && <div className="anchor-notice" role="alert">{gallery.warning}</div>}
-    {!example && gallery?.missing?.includes(current) && <div className="anchor-notice" role="status">
+    {!full && gallery?.warning && <div className="anchor-notice" role="alert">{gallery.warning}</div>}
+    {!full && !example && gallery?.missing?.includes(current) && <div className="anchor-notice" role="status">
       The saved example is no longer in this gallery. Choose another in Models.</div>}
     {error && !panel && <div role="alert" className="anchor-notice">{error}
       <button onClick={() => clearError?.set('')}>Dismiss</button></div>}
-    <header className="anchor-bar">
-    <span hidden ref={node => {
-      if (node && visited && visited.get()[0] !== current) {
-        visited.update(ids => [current, ...ids.filter(id => id !== current)])
-      }
-    }} />
+    <header className={full ? 'anchor-bar anchor-floating' : 'anchor-bar'}>
     <SharedView />
     <RememberView />
     {import.meta.env.DEV && import.meta.env.MODE === 'anchorscad-debug' && <InitialComparison />}
     <button id="anchor-open" aria-label="Open AnchorSCAD menu" aria-haspopup="dialog"
       aria-expanded={menu} onClick={() => handle?.set('menu')}>☰</button>
+    {full ? <button className="anchor-restore" onClick={toggle} title="Restore" aria-label="Restore">⤢</button> : <>
     <button id="anchor-logo" title="About AnchorSCAD" aria-label="About AnchorSCAD Browser"
       aria-haspopup="dialog" aria-expanded={panel==='about'} onClick={()=>handle?.set('about')}>
       <img src={logo} alt="" width="28" height="28"/>
@@ -545,6 +570,7 @@ export function Navigation() {
     </strong>
     <ViewerButtons />
     <button onClick={toggle}>Full screen</button>
+    </>}
     {panel && <dialog key={panel} id={menu ? 'anchor-menu' : 'anchor-about'} ref={showDialog}
       aria-labelledby="anchor-heading" onKeyDown={event => event.stopPropagation()}
       onCancel={event => { event.preventDefault(); dismiss() }}

@@ -61,16 +61,20 @@ export function desktopStore(grok:Grok, ready:Promise<Record<number,Example>>) {
       ports.seed({desktopIds:list,current})
     }
     registerReplacement((next,reset) => {
-      if (!isolated) {
+      if (reset && !isolated) {
         flush()
         enabled = false
         return
       }
       const survivors = next.ids
-      const windows = reset ? [] : ports.read().windows.filter(w=>survivors.includes(w.desktop))
-      ports.seed({desktopIds:survivors,current:next.active,windows,gridMemory:{}})
+      const live = ports.read()
+      const windows = reset ? [] : live.windows.filter(w=>survivors.includes(w.desktop))
+      const gridMemory = reset ? {} : Object.fromEntries(Object.entries(live.gridMemory ?? {})
+        .filter(([id])=>survivors.includes(Number(id))))
+      ports.seed({desktopIds:survivors,current:next.active,windows,gridMemory})
       select.get()?.update(old => Object.fromEntries(Object.entries(old).filter(([id])=>next.selections[Number(id)])))
-      populate(survivors,next.active,reset ? survivors : [],select.get()?.get() ?? {})
+      if (reset) { populate(survivors,next.active,survivors,select.get()?.get() ?? {}) }
+      else { flush() }
     })
     return {
       restored:!!saved,

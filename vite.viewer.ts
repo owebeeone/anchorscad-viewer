@@ -33,6 +33,7 @@ export function viewerConfig(debug: boolean): UserConfig {
   const alias = Object.fromEntries(Object.entries(sources).map(([name,path]) => [name,resolve(libs,path)]))
   const gallery = resolve(process.env.ANCHORSCAD_GALLERY || '../anchorscad-browser/docs')
   return {
+    publicDir:'v2-static',
     plugins:[{
       name:'anchorscad-gallery',
       // A Gryth grip is registered once per page. Refreshing modules in place

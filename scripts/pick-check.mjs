@@ -15,7 +15,7 @@ try {
   await query.fill('SquareSphereOperation')
   await page.locator('.gallery-cards button').first().click()
   for (const format of ['GLB']) {
-    await page.getByRole('button',{name:'Show '+format,exact:true}).click()
+    await page.getByRole('button',{name:'Show 3D',exact:true}).click()
     const canvas = page.locator('.scene-pane:visible canvas')
     await canvas.waitFor()
     await query.fill('BoxCylinder')

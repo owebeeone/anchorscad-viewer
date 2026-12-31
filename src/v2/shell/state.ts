@@ -14,12 +14,39 @@ export const STARTUP = defineGrip<boolean>('AnchorSCAD.Startup')
 export const STARTUP_TAP = defineGrip<AtomTapHandle<boolean>>('AnchorSCAD.Startup.Tap')
 export const FULL_SCREEN = defineGrip<boolean>('AnchorSCAD.FullScreen')
 export const FOCUS_TAB = defineGrip<(id?: string) => void>('AnchorSCAD.FocusTab')
+export const HOLD_DESKTOP = defineGrip<(event:PointerEvent, show:()=>void)=>void>('AnchorSCAD.HoldDesktop')
 export const TOGGLE_SCREEN = defineGrip<() => void>('AnchorSCAD.ToggleScreen')
 export const ARRANGE = defineGrip<boolean>('AnchorSCAD.Arrange')
 export const ARRANGE_TAP = defineGrip<AtomTapHandle<boolean>>('AnchorSCAD.Arrange.Tap')
 
 class ShellLifetime extends BaseTap {
   private timer?: ReturnType<typeof setTimeout>
+  private cancelHold?: () => void
+  private readonly holdDesktop = (start:PointerEvent, show:()=>void) => {
+    this.cancelHold?.()
+    if (!start.isPrimary || start.pointerType === 'mouse' || start.button !== 0) { return }
+    const target = start.target
+    const move = (event:PointerEvent) => {
+      if (Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)>10) { cancel() }
+    }
+    const cancel = () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointermove',move,true)
+      window.removeEventListener('pointerup',cancel,true)
+      window.removeEventListener('pointercancel',cancel,true)
+      window.removeEventListener('blur',cancel)
+      this.cancelHold = undefined
+    }
+    const timer = setTimeout(() => {
+      cancel()
+      if (target instanceof Element && target.closest('#anchor-menu[open]')) { show() }
+    }, 500)
+    this.cancelHold = cancel
+    window.addEventListener('pointermove',move,true)
+    window.addEventListener('pointerup',cancel,true)
+    window.addEventListener('pointercancel',cancel,true)
+    window.addEventListener('blur',cancel)
+  }
   private frame = 0
   private readonly focus = (id?: string) => {
     cancelAnimationFrame(this.frame)
@@ -39,7 +66,7 @@ class ShellLifetime extends BaseTap {
       this.inPage = false
     } else {
       try {
-        await document.documentElement.requestFullscreen()
+        await document.documentElement.requestFullscreen({navigationUI:'hide'})
       } catch {
         this.inPage = true
       }
@@ -48,11 +75,11 @@ class ShellLifetime extends BaseTap {
     if (!this.inPage && !document.fullscreenElement) { this.focus('menu') }
   }
   private readonly sync = () => this.publish(new Map<Grip<unknown>, unknown>([
-    [FULL_SCREEN, this.inPage || !!document.fullscreenElement], [TOGGLE_SCREEN, this.toggle], [FOCUS_TAB, this.focus],
+    [FULL_SCREEN, this.inPage || !!document.fullscreenElement], [TOGGLE_SCREEN, this.toggle], [FOCUS_TAB, this.focus], [HOLD_DESKTOP, this.holdDesktop],
   ]))
 
   constructor(private readonly panel: AtomTapHandle<Panel>) {
-    super({ provides: [FOCUS_TAB, TOGGLE_SCREEN, FULL_SCREEN], homeParamGrips: [PANEL, GALLERY] })
+    super({ provides: [HOLD_DESKTOP, FOCUS_TAB, TOGGLE_SCREEN, FULL_SCREEN], homeParamGrips: [PANEL, GALLERY] })
   }
 
   onAttach(home: GripContext) {
@@ -68,6 +95,7 @@ class ShellLifetime extends BaseTap {
   }
 
   onDetach() {
+    this.cancelHold?.()
     clearTimeout(this.timer)
     cancelAnimationFrame(this.frame)
     document.removeEventListener('fullscreenchange', this.sync)

@@ -30,6 +30,7 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
 .anchor-bar nav, .anchor-guide { padding: .6em 1.35em 1.5em; overflow-wrap: anywhere; }
 .anchor-bar nav > * { border-bottom: 1px solid var(--border); padding-block: .45em; }
 .anchor-bar nav :is(section,details) > button { display: block; width: 100%; text-align: left; margin: .25em 0; }
+.anchor-bar .desktop-choice { user-select: none; -webkit-user-select: none; }
 .anchor-bar a { color: var(--accent); }
 .anchor-settings { height: 100%; overflow: auto; }
 .anchor-settings section { padding: 0 1em; }
@@ -41,10 +42,11 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
   .anchor-bar { gap: .45em; }
   .anchor-bar button { min-height: 44px; min-width: 44px; }
 }
-.anchor-restore {
-  position: fixed; right: 0; top: 0; z-index: 100; height: 38px; width: 6.5em; padding-inline: 1em;
-  border-radius: .5em; border: 1px solid var(--accent); background: var(--panel); color: var(--text);
+.anchor-bar.anchor-floating {
+  position:fixed; top:env(safe-area-inset-top,0px); right:env(safe-area-inset-right,0px);
+  z-index:100; padding:0; gap:2px; flex-wrap:nowrap; border-radius:0 0 0 8px;
 }
+.anchor-floating > button { width:44px; height:40px; min-height:40px; padding:0; font-size:19px; }
 .gallery-browser select {
   padding: .45em; border-radius: .4em; color: inherit; background: var(--panel);
   border: 1px solid var(--border); min-width: 0; width: 100%;
@@ -84,7 +86,7 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
 
 /* Leave space for Restore without covering Save, Duplicate or panel actions. */
 .desktop:has(.anchor-restore) .responsive-group:has(> .responsive-header) .responsive-header {
-  padding-right: min(6.5em, 26%);
+  padding-right: calc(92px + var(--safe-right));
 }
 
 .anchor-viewers {
@@ -107,3 +109,57 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
 .anchor-guide ul { margin:.4em 0; padding-left:1.2em; }
 .anchor-guide li { margin:.25em 0; }
 .anchor-guide details { border-top:1px solid var(--border); margin:.8em 0; }
+
+@supports (height: 100dvh) {
+  #root { height:100dvh; }
+}
+@media (max-height:500px) and (min-width:560px) {
+  .anchor-bar:not(.anchor-floating) { flex-wrap:nowrap; padding:.15em .35em; gap:.35em; }
+  .anchor-bar > strong { display:none; }
+  .anchor-bar > button { flex:none; }
+  .anchor-viewers { order:0; flex:1; max-width:none; }
+}
+
+/* Let the canvas extend behind a landscape camera cutout. In portrait
+   reserve the system bars once, outside the desktop's measured layout. */
+#root {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  box-sizing: border-box;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+}
+.anchor-bar:not(.anchor-floating), .scene-toolbar,
+.inspection > :is(header,footer), .paths-tool > :is(header,footer,.paths-row) {
+  margin-inline: var(--safe-left) var(--safe-right);
+}
+.anchor-bar dialog {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 12px);
+  left: var(--safe-left);
+  right: var(--safe-right);
+}
+.desktop .responsive-header {
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+.gallery-browser, .file-pane, .anchor-settings, .inspection-welcome {
+  margin-inline: var(--safe-left) var(--safe-right);
+  width: auto;
+}
+
+/* Leave room for repeated native toolbar swipes. The desktop stays pinned. */
+@media (pointer: coarse) and (display-mode: browser) {
+  @supports (height: 100dvh) {
+    html:not(:fullscreen):not(:has(.anchor-floating)) {
+      height: auto;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    html:not(:fullscreen):not(:has(.anchor-floating)) body {
+      height: 500lvh;
+      overflow: visible;
+    }
+    html:not(:fullscreen):not(:has(.anchor-floating)) #root {
+      position: sticky;
+      top: 0;
+    }
+  }
+}

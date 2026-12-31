@@ -14,11 +14,16 @@ it('keeps explicit reselect but invalidates previous A after B',()=>{
   expect(again.revision).not.toBe(first.revision)
 })
 it('retirement leaves siblings intact and slot reuse gets a new incarnation',()=>{
-  const after=retire(before,1,[2],uuid)
+  const after=retire(before,1,[1,2],2)
   expect(after.selections[2]).toBe(before.selections[2])
   expect(select(after.selections[1],a,uuid).incarnation).not.toBe(first.incarnation)
   expect(after.retired).toContain(1)
-  expect(retire(after,2,[],uuid).selections).toEqual({})
+  expect(after.active).toBe(2)
+  expect(()=>retire(after,2,[2],2)).toThrow()
+})
+it('protects the live desktop even before the saved active ID catches up',()=>{
+  expect(()=>retire(before,2,[1,2],2)).toThrow()
+  expect(retire(before,1,[1,3,2],2).active).toBe(2)
 })
 it('global reset changes layout generation and keeps only the example identities',()=>{
   const after=reset(before,[2,1],uuid)

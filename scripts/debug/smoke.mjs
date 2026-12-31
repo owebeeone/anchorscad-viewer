@@ -210,7 +210,7 @@ try {
   await page.locator('.inspection img').first().waitFor();
   await button('Open AnchorSCAD menu').click();
   await page.getByText('Viewers',{exact:true}).click();
-  await button('GLB').click();
+  await button('3D').click();
   const panes = page.locator('.scene-pane:visible');
   await panes.first().locator('canvas').waitFor();
   await panes.first().locator('summary').click();

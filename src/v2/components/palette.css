@@ -1,6 +1,6 @@
 .scene-stage { container-type: inline-size; }
 .component-palette {
-  --cw: min(22em, 100% - 8px); --ch: min(32em, 100% - 8px);
+  --cw: min(22em, 100% - 8px - var(--safe-left) - var(--safe-right)); --ch: min(32em, 100% - 8px);
   position: absolute; z-index: 3; box-sizing: border-box; width: var(--cw); height: var(--ch);
   display: flex; flex-direction: column; gap: .35em; padding: .45em; color: var(--text);
   text-align: left; background: var(--win); border: 1px solid var(--border);
@@ -29,7 +29,7 @@
 .component-properties dl { margin: 0; font-size: .85em; }
 .component-properties dt { font-weight: bold; }
 .component-properties dd { margin: 0 0 .4em; white-space: pre-wrap; }
-.component-restore { position: absolute; top: .5em; left: .5em; z-index: 3; }
+.component-restore { position: absolute; top: .5em; left: calc(.5em + var(--safe-left)); z-index: 3; }
 .component-return { display: none; }
 @container (max-width: 450px) {
   .component-return { display: block; }

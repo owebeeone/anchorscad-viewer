@@ -144,16 +144,18 @@ async function replace(desk:SavedDesk) {
   retiring = true
   try {
     await persist({...before,desk})
-    replaceLayout(desk,desk.generation!==before.desk.generation)
-    location.reload()
+    const reset = desk.generation !== before.desk.generation
+    replaceLayout(desk,reset)
+    if (reset) { location.reload() }
+    else { retiring = false }
   } catch {
     state = before
     retiring = false
     throw Error('Browser storage failed. The layout was not cleared.')
   }
 }
-export function forgetDesktop(id:number,survivors:number[]) {
-  return replace(retire(state.desk,id,survivors,uuid))
+export function forgetDesktop(id:number,ids:number[],current:number) {
+  return replace(retire(state.desk,id,ids,current))
 }
 export function resetAll(ids:number[]) {
   return replace(reset(state.desk,ids,uuid))

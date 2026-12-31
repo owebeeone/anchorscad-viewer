@@ -26,7 +26,7 @@ try {
   for (const [index,format] of ['GLB','GLB'].entries()) {
     await page.locator('#anchor-open').click()
     await page.getByText('Viewers',{exact:true}).click()
-    await button(page,index ? 'Open GLB beside' : format).click()
+    await button(page,index ? 'Open 3D beside' : '3D').click()
     const pane = panes.nth(index)
     await button(pane,'Components').click()
     assert.equal(files.length,1)

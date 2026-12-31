@@ -19,12 +19,14 @@ export function select(previous: Selected|undefined, item: Identity, uuid:()=>st
     incarnation:previous?.incarnation ?? uuid(), revision:uuid()}
 }
 
-export function retire(before:SavedDesk, id:number, remaining:number[], uuid:()=>string):SavedDesk {
-  const ids = remaining.filter(n => n!==id)
-  if (!ids.length) { return {generation:uuid(),selections:{},ids:[1],retired:[],active:1} }
+export function retire(before:SavedDesk, id:number, liveIds:number[], active:number):SavedDesk {
+  if (id === active || !liveIds.includes(active) || !liveIds.includes(id)) {
+    throw Error('Only an inactive desktop can be removed.')
+  }
+  const ids = liveIds.filter(n => n !== id)
   const selections = {...before.selections}
   delete selections[id]
-  return {...before,ids,active:ids[0],selections,retired:[...new Set([...before.retired,id])]}
+  return {...before,ids,active,selections,retired:[...new Set([...before.retired,id])]}
 }
 
 export function reset(before:SavedDesk, ids:number[], uuid:()=>string):SavedDesk {

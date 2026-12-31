@@ -120,7 +120,7 @@ export function Palette({title,items,state,update,fit}:Props) {
   }
   const move = (x:number,y:number) => update({...state,x,y})
   return <aside className="component-palette" aria-label={'Components · ' + title}
-    style={{left:'clamp(0px, ' + (state.x ?? 6) + 'px, 100% - var(--cw))',
+    style={{left:'clamp(var(--safe-left), ' + (state.x ?? 6) + 'px, 100% - var(--cw) - var(--safe-right))',
       top:'clamp(0px, ' + (state.y ?? 6) + 'px, 100% - var(--ch))'}}>
     <div className="component-head">
       <button ref={drag?.bind} className="component-grip" title={title} aria-label="Move Components"

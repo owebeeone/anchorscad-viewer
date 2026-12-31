@@ -21,7 +21,7 @@ try {
     await page.keyboard.press('Escape')
     await page.getByRole('searchbox').fill(shape)
     await page.locator('.gallery-results button').first().click()
-    await page.getByRole('button',{name:'Show '+format,exact:true}).click()
+    await page.getByRole('button',{name:'Show 3D',exact:true}).click()
     const panes = page.locator('.scene-pane:visible')
     const first = panes.nth(0)
     const second = panes.nth(1)
