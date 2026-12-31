@@ -33,6 +33,8 @@ it('keeps physical geometry in model coordinates and drops reference meshes', as
 it('exports all materials of the selected part and isolates other panes', async () => {
   const a = assembly(fixture(),'part:right')
   const b = assembly(fixture(),'part:left')
+  expect(a.multiple).toBe(true)
+  expect(b.multiple).toBe(false)
   expect((await a.stl().arrayBuffer()).byteLength).toBe(84+24*50)
   expect((await b.stl().arrayBuffer()).byteLength).toBe(84+12*50)
   expect(assembly(fixture(),'part:missing').selected).toBe('')

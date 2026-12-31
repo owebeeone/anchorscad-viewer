@@ -389,7 +389,9 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
           <button className="scene-zoom-extra" disabled={!current?.ready} onClick={() => load?.zoom(1.25)}>Zoom out</button>
           <button className="scene-zoom-extra" disabled={!current?.ready} onClick={() => load?.zoom(0.8)}>Zoom in</button>
           <button disabled={!current?.ready} title="Original GLB assembly" onClick={() => load?.save(key)}>Save GLB</button>
-          <button disabled={!selection?.printable} title="Printable STL of the chosen part or assembly, without references" onClick={() => load?.saveStl(key)}>Save STL</button>
+          <button disabled={!selection?.printable} aria-label="Save STL"
+            title={selection?.multiple ? 'Export separate physical shells without a Boolean union. Anchors are excluded.' : 'Printable STL without anchors'}
+            onClick={() => load?.saveStl(key)}>Save STL{selection?.multiple ? ' (shells)' : ''}</button>
           <button disabled={!current?.ready} onClick={() => load?.snapshot(key)}>Snapshot</button>
         </>}
       </div>

@@ -33,6 +33,7 @@ export function assembly(root: Group, requested = '') {
       }
     }
   }
+  const multiple = meshes.filter(mesh => printable.has(mesh) && mesh.parent !== excluded).length > 1
   // Export the physical part selection, independent of camera, highlighting
   // and hidden components. Omit the translation used to center the display.
   function stl() {
@@ -53,5 +54,5 @@ export function assembly(root: Group, requested = '') {
     const data = new STLExporter().parse(output, {binary:true})
     return new Blob([data.buffer as ArrayBuffer], {type:'model/stl'})
   }
-  return {options, selected, excluded, stl, printable:printable.size > 0}
+  return {options, selected, excluded, stl, multiple, printable:printable.size > 0}
 }
