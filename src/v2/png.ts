@@ -18,6 +18,22 @@ export function resolvePart(viewerKey: string, model: Selection, token: string) 
   return model.parts.find(part => part.file && partToken(viewerKey, model, part.id) === token)
 }
 
+// Static Pages builds can map logical gallery URLs to lossless gzip blobs.
+// Keep the original URL for selection, filenames and lease identity.
+function packedFiles() {
+  const index = typeof document === 'undefined' ? null : document.getElementById('packed-gallery')
+  const files = new Map<string,string>()
+  if (index?.textContent) {
+    const entries: Record<string,string> = JSON.parse(index.textContent)
+    for (const [name, digest] of Object.entries(entries)) {
+      files.set(new URL('../' + name, document.baseURI).href,
+        new URL('../packed/' + digest + '.bin', document.baseURI).href)
+    }
+  }
+  return files
+}
+const published = packedFiles()
+
 interface Entry {
   bytes: Promise<Blob>
   users: number
@@ -30,15 +46,21 @@ interface Entry {
 export class PngCache {
   private entries = new Map<string, Entry>()
 
-  constructor(private budget = 32 * 1024 * 1024, private request = fetch.bind(globalThis)) {}
+  constructor(private budget = 32 * 1024 * 1024, private request = fetch.bind(globalThis),
+    private packed: ReadonlyMap<string,string> = published) {}
 
   acquire(generation: string, url: string) {
     const key = JSON.stringify([generation, url])
     let found = this.entries.get(key)
     if (!found) {
       const controller = new AbortController()
-      const bytes = this.request(url, { signal: controller.signal, cache: 'no-cache' }).then(response => {
+      const stored = this.packed.get(url)
+      const bytes = this.request(stored ?? url, { signal: controller.signal, cache: 'no-cache' }).then(response => {
         if (!response.ok) { throw new Error('HTTP ' + response.status) }
+        if (stored) {
+          if (!response.body) { throw new Error('Empty packed asset') }
+          return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).blob()
+        }
         return response.blob()
       })
       const entry: Entry = { users: 0, controller, bytes }

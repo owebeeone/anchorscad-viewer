@@ -55,3 +55,16 @@ it('cancels pending work only after the last view leaves and allows a retry', as
   retry.release()
   expect(request).toHaveBeenCalledTimes(2)
 })
+
+it('restores the original bytes for packed files and leaves ordinary files alone', async () => {
+  const original = new Uint8Array([0, 255, 1, 0, 123])
+  const request = vi.fn(async (url: RequestInfo | URL) => {
+    if (url === 'packed.bin') {
+      return new Response(new Blob([original]).stream().pipeThrough(new CompressionStream('gzip')))
+    }
+    return new Response('plain')
+  })
+  const cache = new PngCache(100, request, new Map([['model.stl', 'packed.bin']]))
+  expect(new Uint8Array(await (await cache.acquire('1','model.stl').bytes).arrayBuffer())).toEqual(original)
+  expect(await (await cache.acquire('1','other.stl').bytes).text()).toBe('plain')
+})
