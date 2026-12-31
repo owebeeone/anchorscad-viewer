@@ -103,6 +103,17 @@ try {
   await button('Full screen').tap()
   await page.waitForFunction(()=>document.querySelector('.scene-stage')?.clientWidth===innerWidth)
   assert(await page.locator('.scene-stage:visible').evaluate(el=>el.offsetHeight>innerHeight*.7))
+  for (const [width,height] of [[443,986],[844,320]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(()=>{
+      const scene = [...document.querySelectorAll('.scene-pane')].find(el=>el.offsetWidth)
+      if (!scene) { return false }
+      const space = scene.closest('.responsive-workspace').getBoundingClientRect()
+      const rect = scene.getBoundingClientRect()
+      return Math.abs(space.width-innerWidth)<1 && Math.abs(rect.top-space.top-40)<1 &&
+        Math.abs(rect.bottom-space.bottom)<1 && rect.width===innerWidth
+    })
+  }
   await page.locator('#anchor-open').tap()
   await button('Models').tap()
   const models = page.locator('.model-browser:visible')
@@ -135,6 +146,20 @@ try {
   await button('Full screen').tap()
   await button('Restore').tap()
   await page.locator('#anchor-open').waitFor()
+  await page.setViewportSize({width:443,height:986})
+  const original = page.locator('.scene-pane:visible').first()
+  await original.getByRole('button',{name:'More viewer controls'}).tap()
+  await original.locator('summary').tap()
+  await button('Duplicate below').tap()
+  const lower = page.locator('.scene-pane:visible').last()
+  await page.waitForFunction(()=>[...document.querySelectorAll('.scene-pane')].some(el=>el.getBoundingClientRect().top>innerHeight/2))
+  await lower.locator('canvas').tap()
+  await button('Full screen').tap()
+  await button('Restore').waitFor()
+  await page.waitForFunction(()=>[...document.querySelectorAll('.scene-pane')].some(el=>{
+    const rect=el.getBoundingClientRect()
+    return rect.width===innerWidth && rect.height>innerHeight*.8 && rect.bottom<=innerHeight+1
+  }))
   assert.deepEqual(errors,[])
   console.log('Passed WebGL disposal cycles, touch, 390/850/1440 layout, snapshot, focus and fullscreen fallback')
 } finally { await browser.close() }

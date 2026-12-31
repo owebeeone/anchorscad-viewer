@@ -480,7 +480,7 @@ function FullScreenSpace() {
       '.responsive-workspace > .responsive-group:not(:has(#responsive-tab-'+CSS.escape(focus)+')),'+
       '.responsive-workspace > .responsive-body:not(#responsive-body-'+CSS.escape(focus)+'){display:none!important}'+
       '.responsive-workspace > .responsive-group:has(#responsive-tab-'+CSS.escape(focus)+'){inset:0!important;width:100%!important;height:100%!important}'+
-      '#responsive-body-'+CSS.escape(focus)+'{left:0!important;width:100%!important;height:calc(100% - 40px)!important}}'}</style>
+      '#responsive-body-'+CSS.escape(focus)+'{left:0!important;top:40px!important;width:100%!important;height:calc(100% - 40px)!important}}'}</style>
     : null
   if (focus && layout.views.some(v=>v.id===focus && ['models','errors'].includes(v.facet))) { return compact }
   const left = tree.children?.[0]
