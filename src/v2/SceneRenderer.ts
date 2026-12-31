@@ -1,3 +1,6 @@
+import {AxisStrokes} from './axisStrokes'
+import {paintWorldAxes} from './worldAxes'
+import {setFaceNormals} from './sceneDisplay'
 import {assembly} from './assembly'
 import { direction, readLights } from './lighting'
 import {
@@ -31,7 +34,7 @@ function namedMeshes(root: Object3D): ComponentInfo[] {
     if (!label) { return }
     // Presentation labels are not identities. Distinct placements stay distinct
     // even when their mesh, name and material happen to be identical.
-    result.push({id:node.uuid, label, paths:[], assembly, materials, properties:{}, meshes:[node]})
+    result.push({id:JSON.stringify([result.length,assembly,label]), label, paths:[], assembly, materials, properties:{}, meshes:[node]})
   })
   return result
 }
@@ -173,6 +176,9 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   canvas.tabIndex = 0
   canvas.setAttribute('aria-label', '3D model')
   host.append(canvas)
+  let flat = false
+  let world:AxisStrokes | undefined
+  let showWorld = false
   const scene = new Scene()
   const glb = asset.format === 'glb'
   const stl = asset.format === 'stl'
@@ -208,7 +214,13 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   }
   const drawNow = () => {
     pendingFrame = undefined
-    if (host.clientWidth && host.clientHeight) { renderer.render(scene, camera) }
+    if (host.clientWidth && host.clientHeight) {
+      if (showWorld && world) {
+        camera.updateMatrixWorld()
+        paintWorldAxes(world,camera,asset.root.position,pivot,host.clientWidth,host.clientHeight)
+      }
+      renderer.render(scene, camera)
+    }
   }
   const draw = () => {
     if (pendingFrame === undefined) { pendingFrame = requestAnimationFrame(drawNow) }
@@ -256,6 +268,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
     event.preventDefault()
     event.stopPropagation()
   }
+  let paletteState: PaletteState | undefined
   const components = componentDisplay(asset.items)
   const ray = new Raycaster()
   let start: PointerEvent | undefined
@@ -300,6 +313,22 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   controls.addEventListener('end',finish)
   return {
     pose, zoom, reset,
+    display(faceNormals:boolean, worldOn:boolean) {
+      if (flat === faceNormals && showWorld === worldOn) { return }
+      if (flat !== faceNormals) {
+        flat = faceNormals
+        components.reset()
+        setFaceNormals(asset.root,flat)
+        if (paletteState) { components.apply(paletteState) }
+      }
+      showWorld = worldOn
+      if (showWorld && !world) {
+        world = new AxisStrokes()
+        scene.add(world.mesh)
+      }
+      if (world) { world.mesh.visible = showWorld }
+      draw()
+    },
     lighting(percent:number,raw:string) {
       if (raw === lastLights && percent === lastPercent) { return }
       lastLights = raw
@@ -326,6 +355,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
       draw()
     },
     apply(state: PaletteState) {
+      paletteState = state
       components.apply(state)
       draw()
     },
@@ -388,8 +418,10 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
       controls.removeEventListener('end',finish)
       controls.dispose()
       scene.remove(asset.root)
+      world?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
+      if (flat) { setFaceNormals(asset.root,false) }
       canvas.remove()
     },
   }

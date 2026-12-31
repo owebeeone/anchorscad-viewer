@@ -4,6 +4,9 @@ import { DESKTOP_WINDOWS_TAP, RESPONSIVE_ACTIONS, DESKTOP_FOCUSED_TAP, nextTabId
 import { RESPONSIVE_LAYOUT, type ResponsiveSnapshot } from '@grythjs/desktop/responsive'
 import { PanelPlacement } from '@grythjs/desktop/responsive-model'
 import { isFormat, type Format } from '../firstTool'
+import { Link2 } from 'lucide-react'
+import { useViewerModel } from '../gallery'
+import { permalink, type Snapshot } from '../permalink'
 import { FOCUS_TAB } from './state'
 
 type Direction = 'right' | 'below' | 'tab'
@@ -94,12 +97,26 @@ export function usePlacement() {
   return {canPlace, place}
 }
 
-export function DuplicateMenu({tabId, params}: {tabId: string, params: Copy}) {
+export function DuplicateMenu({tabId, params, snapshot}: {tabId: string, params: Copy, snapshot:()=>Snapshot}) {
+  const {model} = useViewerModel(tabId)
   const layout = useGrip(RESPONSIVE_LAYOUT)
   const {canPlace, place} = usePlacement()
   const format = layout?.views.find(view => view.id === tabId)?.facet
   if (!format || !isFormat(format)) { return null }
-  return <details className="anchor-duplicate">
+  return <>
+    <button type="button" aria-label="Copy link" title="Copy link to this view" disabled={!model}
+      onClick={async event => {
+        if (!model) { return }
+        const button = event.currentTarget
+        let url:string
+        try { url = permalink(location.href,model,format,snapshot()) }
+        catch { window.alert('This view is too large to share. Try showing more components.'); return }
+        try {
+          await navigator.clipboard.writeText(url)
+          button.animate([{background:'var(--accent)'},{background:'var(--panel)'}],{duration:900})
+        } catch { window.prompt('Copy link to this view',url) }
+      }}><Link2 size={16} aria-hidden="true" style={{verticalAlign:'middle'}}/></button>
+    <details className="anchor-duplicate">
     <summary>Duplicate</summary>
     <div>
       {(['right', 'below', 'tab'] as const).map(direction => {
@@ -113,5 +130,5 @@ export function DuplicateMenu({tabId, params}: {tabId: string, params: Copy}) {
         </div>
       })}
     </div>
-  </details>
+  </details></>
 }

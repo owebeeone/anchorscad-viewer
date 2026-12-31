@@ -159,7 +159,7 @@ export function Inspection({tabId}: {tabId:string}) {
       {file && <button disabled={!frame?.ready} onClick={() => {
         if (frame) { load?.save(frame, url) }
       }}>Save image</button>}
-      <DuplicateMenu tabId={tabId} params={next => {
+      <DuplicateMenu tabId={tabId} snapshot={() => ({part:shown?.id,zoom:count})} params={next => {
         const pngPart = partToken(next, model, shown?.id ?? '')
         return {pngPart, copyZoom:pngPart+count}
       }} />

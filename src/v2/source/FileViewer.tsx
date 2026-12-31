@@ -204,7 +204,7 @@ export function FileViewer({tabId,format}: {tabId:string, format:Format}) {
       {log && <select aria-label="Log stream" value={log.path} onChange={e => switchStream?.set(streamToken(id,e.currentTarget.value))}>
         {logs.map(choice => <option key={choice.path} value={choice.path}>{choice.label}</option>)}
       </select>}
-      <DuplicateMenu tabId={tabId} params={next => ({
+      <DuplicateMenu tabId={tabId} snapshot={() => ({part:partId,file:requested,line,stream:log?.label})} params={next => ({
         filePart:model ? partToken(next,model,partId) : '',
         fileStream:log ? streamToken(next,log.path) : '',
         sourceFile:requested,sourceLine:line,sourceRevision:model?.revision,

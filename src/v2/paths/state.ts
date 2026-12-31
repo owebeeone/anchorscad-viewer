@@ -20,7 +20,7 @@ export const initial:View = {part:'',drawing:'',layer:0,selected:'',construction
 export function decode(token:string,owner:string):View {
   try {
     const [key,view] = JSON.parse(token)
-    if (view?.inspection && (!Number.isFinite(view.inspection.t) || !Array.isArray(view.inspection.point) ||
+    if (view?.inspection && ((view.inspection.radius != null && !Number.isFinite(view.inspection.radius)) || !Number.isFinite(view.inspection.t) || !Array.isArray(view.inspection.point) ||
         view.inspection.point.length!==2 || !view.inspection.point.every(Number.isFinite))) { return initial }
     if (key === owner && typeof view.part === 'string' && typeof view.drawing === 'string' &&
         typeof view.selected === 'string' && typeof view.construction === 'boolean' &&

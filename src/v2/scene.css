@@ -24,7 +24,7 @@
   .scene-toolbar select { flex: 1; }
   .scene-zoom button { min-width: 32px; }
 }
-@container scene (width < 51em) or (height < 19em) {
+@container scene (width < 74em) or (height < 19em) {
   .scene-toolbar { justify-content: space-between; padding: 3px 5px; }
   .scene-more { display: block; min-width: 40px; }
   .scene-actions {
@@ -65,3 +65,5 @@
 .scene-light-panel .light-restore { margin-top:.4em; }
 
 .scene-actions a[download] {color:var(--text); background:var(--panel); padding:.4em .65em; border:1px solid #64748b; border-radius:.45em; text-decoration:none}
+
+.scene-actions button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}

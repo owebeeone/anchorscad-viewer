@@ -101,7 +101,7 @@ export function Paths({tabId}:{tabId:string}) {
         onChange={e=>update({...fit,drawing:e.currentTarget.value,layer:0,selected:'',inspection:undefined})}>
         {choices.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>}
-      <DuplicateMenu tabId={tabId} params={id => ({pathView:JSON.stringify([owner(id),state])})}/>
+      <DuplicateMenu tabId={tabId} snapshot={() => ({path:{...state,drawing:drawing ?? '',selected:selected?.id ?? ''}})} params={id => ({pathView:JSON.stringify([owner(id),state])})}/>
     </header>
     {state.part && !part && <small role="status">Saved part unavailable. Returned to Main.</small>}
     {!model ? <p>Choose an example in Models.</p> : current?.error ? <div role="alert">

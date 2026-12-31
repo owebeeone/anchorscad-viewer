@@ -32,10 +32,14 @@ const SOLO_TAP = defineGrip<AtomTapHandle<number>>('AnchorSCAD.Scene.Solo.Tap')
 const LIGHT = defineGrip<boolean>('AnchorSCAD.Scene.Lighting')
 const LIGHT_TAP = defineGrip<AtomTapHandle<boolean>>('AnchorSCAD.Scene.Lighting.Tap')
 const palette = field('scenePalette')
-export const sceneFields = [backdrop.link, lights.link, brightness.link, palette.link, viewer.link, part.link, camera.link]
+const normals = field('sceneNormals')
+const worldAxes = field('sceneWorldAxes')
+export const sceneFields = [worldAxes.link, normals.link, backdrop.link, lights.link, brightness.link, palette.link, viewer.link, part.link, camera.link]
 
 interface Frame { key: string, ready?: boolean, error?: string }
 interface Output {
+  flat:boolean
+  worldOn:boolean
   partId: string
   lights:string
   brightness:number
@@ -176,6 +180,7 @@ class SceneTap extends AtomValueTap<Frame> {
           }
           this.updatePalette(output.key,{...current,open:true,minimized:false,selected:id,search:''})
         })
+      this.mounted.display(output.flat,output.worldOn)
       this.mounted.lighting(output.brightness,output.lights)
       if (this.geometry.items.length) {
         this.mounted.apply(restorePalette(output.palette.get(),output.binding,this.geometry.items))
@@ -201,6 +206,9 @@ class SceneTap extends AtomValueTap<Frame> {
     const key = output?.key ?? ''
     if (this.get().key === key && !retry) {
       if (this.output && output) {
+        this.output.flat = output.flat
+        this.output.worldOn = output.worldOn
+        this.mounted?.display(output.flat,output.worldOn)
         this.output.lights = output.lights
         this.output.brightness = output.brightness
         this.mounted?.lighting(output.brightness,output.lights)
@@ -293,6 +301,10 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
   const setBackground = useGrip(backdrop.handle)
   const custom = /^#[0-9a-f]{6}$/i.test(savedBackground) ? savedBackground : ''
   const background = custom || THEMES[theme].vars['--bg']
+  const flat = useGrip(normals.value) === 'face'
+  const setNormals = useGrip(normals.handle)
+  const worldOn = useGrip(worldAxes.value) === 'on'
+  const setWorld = useGrip(worldAxes.handle)
   const lightSettings = useGrip(lights.value) ?? ''
   const setLights = useGrip(lights.handle)
   const percent = Number(useGrip(brightness.value))
@@ -308,7 +320,7 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
   const bind = (owner: string) => JSON.stringify([owner,model?.incarnation,model?.revision,partId,format,url])
   const binding = bind(id)
   const key = JSON.stringify([generation,binding])
-  const output = model && id && cameraHandle && paletteHandle ? {partId,lights:soloMix(lightSettings,solo),brightness:intensity,tabId,key,binding,generation,format,url,camera:cameraHandle,palette:paletteHandle} : undefined
+  const output = model && id && cameraHandle && paletteHandle ? {flat,worldOn,partId,lights:soloMix(lightSettings,solo),brightness:intensity,tabId,key,binding,generation,format,url,camera:cameraHandle,palette:paletteHandle} : undefined
   const current = frame?.key === key ? frame : undefined
   const selection = load?.selection(key)
   const items = load?.items(key) ?? []
@@ -375,9 +387,19 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
         {format !== 'stl' && <button disabled={!items.length}
           title={items.length ? 'Show component groups' : 'No named components for this model'}
           onClick={() => update({...state,open:true,minimized:false})}>Components</button>}
-        <DuplicateMenu tabId={tabId} params={(next:string) => {
+        <button aria-label="Face normals" aria-pressed={flat}
+          title={flat ? 'Restore supplied GLB normals' : 'Use flat face normals'}
+          onClick={() => setNormals?.set(flat ? 'model' : 'face')}>{flat ? 'Face normals' : 'Model normals'}</button>
+        <button aria-pressed={worldOn} title="Show world axes with millimetre graduations"
+          onClick={() => setWorld?.set(worldOn ? 'off' : 'on')}>World axes</button>
+        <DuplicateMenu tabId={tabId} snapshot={() => ({
+          part:partId,camera:load?.pose(),hidden:state.hidden,selected:state.selected,
+          face:flat,world:worldOn,brightness:intensity,background:custom,lights:soloMix(lightSettings,solo),
+        })} params={(next:string) => {
           const pose = load?.pose()
           return {
+            sceneWorldAxes:worldOn ? 'on' : 'off',
+            sceneNormals:flat ? "face" : "model",
             sceneBackground:custom,sceneBrightness:String(intensity),sceneLights:lightSettings,
             scenePalette:JSON.stringify([bind(next),state]),
             scenePart:model ? partToken(next,model,partId) : '',

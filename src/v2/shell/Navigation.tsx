@@ -1,3 +1,5 @@
+import {parseLink, restoreView, type Snapshot} from '../permalink'
+import type {Selected} from '../selection'
 import {partLabel} from '../assembly'
 import { decode as decodePaths } from '../paths/state'
 import { savedPartId } from '../png'
@@ -69,7 +71,7 @@ export function useCreateDesktop() {
   const open = useGrip(DESKTOP_OPEN_TOOL)
   const focus = useGrip(FOCUS_TAB)
   const error = useGrip(failure.handle)
-  return (item?: Example) => {
+  return (item?: Example, shared?:{tool:Format,state:Snapshot}) => {
     if (!list || !frames || !choose || !create || !open || switchTo?.get() !== current) { return false }
     const previous = { list: list.get(), windows: frames.get() }
     const id = nextDesktopId(ids)
@@ -79,12 +81,19 @@ export function useCreateDesktop() {
     }
     try {
       create({toolId:'models'}, {desktop:id})
-      const toolId = item ? firstTool(item) : 'models'
-      if (item) { open({toolId, params: {viewerKey: crypto.randomUUID()}}) }
+      const toolId = shared?.tool ?? (item ? firstTool(item) : 'models')
+      const viewerKey = crypto.randomUUID()
+      if (item) { open({toolId, params: {viewerKey}}) }
       const tabs = frames.get().filter(w => w.desktop === id).flatMap(w => w.tabs)
       const target = tabs.find(t => t.facet === toolId)
       if (!target || !tabs.some(t => t.facet === 'models')) { throw new Error('Could not open the desktop tools.') }
       if (item) { choose.update(previous => ({...previous,[id]:item})) }
+      if (shared) {
+        const selected = choose.get()[id] as Example & Selected
+        const params = {viewerKey,...restoreView(shared.tool,shared.state,selected,viewerKey,document.baseURI)}
+        frames.update(all => all.map(frame => frame.desktop !== id ? frame : {...frame,
+          tabs:frame.tabs.map(tab => tab.id === target.id ? {...tab,params} : tab)}))
+      }
       error?.set('')
       focus?.(target.id)
       return true
@@ -463,6 +472,34 @@ function FullScreenSpace() {
     '.responsive-workspace > :nth-child(1 of .responsive-splitter){display:none!important}'}</style>
 }
 
+function SharedView() {
+  const gallery = useGrip(GALLERY)
+  const create = useCreateDesktop()
+  const panel = useGrip(PANEL_TAP)
+  const error = useGrip(failure.handle)
+  if (!gallery || gallery.loading || gallery.error || !panel || !error) { return null }
+  function receive() {
+    if (!location.hash.startsWith('#view=')) { return }
+    const link = parseLink(location.hash)
+    const item = link && gallery?.examples.find(e =>
+      e.module === link.module && e.shape === link.shape && e.name === link.name)
+    // Consume once, so refreshing the page restores the new desktop normally.
+    history.replaceState(history.state,'',location.pathname+location.search)
+    panel?.set(null)
+    if (!item || !link || !isFormat(link.tool) || !available(item,link.tool)) {
+      error?.set('This shared view is invalid or unavailable in this gallery.')
+      return
+    }
+    if (!create(item,{tool:link.tool,state:link.state})) { error?.set('Could not open the shared desktop.') }
+  }
+  return <span hidden ref={node => {
+    if (node) {
+      window.addEventListener('hashchange',receive)
+      receive()
+    } else { window.removeEventListener('hashchange',receive) }
+  }}/>
+}
+
 export function Navigation() {
   const current = useGrip(DESKTOP_CURRENT) ?? 1
   const visited = useGrip(visits.handle)
@@ -494,6 +531,7 @@ export function Navigation() {
         visited.update(ids => [current, ...ids.filter(id => id !== current)])
       }
     }} />
+    <SharedView />
     <RememberView />
     {import.meta.env.DEV && import.meta.env.MODE === 'anchorscad-debug' && <InitialComparison />}
     <button id="anchor-open" aria-label="Open AnchorSCAD menu" aria-haspopup="dialog"
