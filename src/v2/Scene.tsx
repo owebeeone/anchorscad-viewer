@@ -203,6 +203,7 @@ class SceneTap extends AtomValueTap<Frame> {
     }
     if (this.mounted && !node.querySelector('canvas')) { this.unmount() }
     this.host = node
+    this.mounted?.syncWindow()
     const key = output?.key ?? ''
     if (this.get().key === key && !retry) {
       if (this.output && output) {

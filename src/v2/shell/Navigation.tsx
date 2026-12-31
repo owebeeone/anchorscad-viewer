@@ -7,7 +7,7 @@ import { createAtomValueTap, type AtomTapHandle, useGrip } from '@owebeeone/grip
 import { defineGrip, grok, DESKTOP_OPEN_ON_DESKTOP, DESKTOP_OPEN_TOOL } from '@grythjs/plugin-api'
 import {
   DESKTOP_CURRENT, DESKTOP_CURRENT_TAP, DESKTOP_DEBUG_SIDEBAR_TAP, DESKTOP_LIST, DESKTOP_LIST_TAP, nextDesktopId,
-  DESKTOP_WINDOWS, DESKTOP_WINDOWS_TAP, RESPONSIVE_ACTIONS, SIDEBAR_OPEN_TAP, desktopIds,
+  POPOUT_ACTIONS, POPOUT_TABS, DESKTOP_WINDOWS, DESKTOP_WINDOWS_TAP, RESPONSIVE_ACTIONS, SIDEBAR_OPEN_TAP, desktopIds,
 } from '@grythjs/desktop'
 import { PanelPlacement } from '@grythjs/desktop/responsive-model'
 import { RESPONSIVE_LAYOUT } from '@grythjs/desktop/responsive'
@@ -297,7 +297,14 @@ function useViewerActions() {
     panel?.set(null)
     focusTab?.(id)
   }
+  const popouts = useGrip(POPOUT_ACTIONS)
+  const detached = useGrip(POPOUT_TABS)
   const reveal = (tab: typeof tabs[number]) => {
+    if (detached?.has(tab.id)) {
+      panel?.set(null)
+      popouts?.focus(tab.id)
+      return
+    }
     if (tab.frame.minimized) {
       frames?.update(list => list.map(w => w.id === tab.frame.id ? {...w, minimized: false} : w))
     }
@@ -325,7 +332,7 @@ function useViewerActions() {
     if (action === 'reveal' && previous) { reveal(previous) }
     else if (place(format, neighbour?.id, action === 'right' ? 'right' : 'tab')) { panel?.set(null) }
   }
-  return { openReport, panel, current, selections, actions, layout, tabs, views, selected, neighbour, canPlace, finish, reveal, launch, launchViewer }
+  return { openReport, panel, current, selections, actions, layout, tabs, views, selected, neighbour, canPlace, finish, reveal, launch, launchViewer, detached }
 }
 
 export function useOpenReport() {
@@ -360,7 +367,7 @@ export function Sidebar() {
   const sidebar = useGrip(SIDEBAR_OPEN_TAP)
   const debug = useGrip(DESKTOP_DEBUG_SIDEBAR_TAP)
   const Assistance = useGrip(ASSISTANCE)
-  const { panel, current, selections, actions, layout, tabs, views, selected, neighbour, canPlace, finish, reveal, launch, launchViewer } = useViewerActions()
+  const { panel, current, selections, actions, layout, tabs, views, selected, neighbour, canPlace, finish, reveal, launch, launchViewer, detached } = useViewerActions()
   const offerRemoval = (id:number) => {
     if (ask && !ask.get()) { ask.set({owner:'remove', desktop:id}) }
   }
@@ -415,7 +422,7 @@ export function Sidebar() {
           {labels[view.facet]} {tabs.filter(t => t.facet === view.facet).indexOf(view) + 1}
           {hasParts && ' · ' + (scene ? partLabel(id) : part?.id.replaceAll('_',' ') ?? 'Main')}
           {stream && (stream === logs[0] ? ' · Errors' : ' · Output')}
-          {view.frame.minimized && ' · Minimised'}
+          {detached?.has(view.id) ? ' · Separate window' : view.frame.minimized && ' · Minimised'}
         </button>
       })}
     </section>

@@ -4,7 +4,7 @@ import { defineGrip, grok } from '@grythjs/plugin-api'
 import { identityOf, type Selected } from './selection'
 import { saveSelection, dropMissing, savedDesk, onPersistenceFailure } from './stores'
 import { RESPONSIVE_LAYOUT } from '@grythjs/desktop/responsive'
-import { DESKTOP_CURRENT, DESKTOP_WINDOWS, RESPONSIVE_ACTIONS, tabContextsOn } from '@grythjs/desktop'
+import { DESKTOP_CURRENT, DESKTOP_WINDOWS, POPOUT_TABS, RESPONSIVE_ACTIONS, tabContextsOn } from '@grythjs/desktop'
 
 export interface RunnerFiles {
   scad_file?: string
@@ -238,11 +238,12 @@ export function useViewerModel(tabId:string) {
   const windows = useGrip(DESKTOP_WINDOWS)
   const current = useGrip(DESKTOP_CURRENT)
   const choices = useGrip(SELECTIONS)
+  const detached = useGrip(POPOUT_TABS)?.has(tabId)
   const layout = useGrip(RESPONSIVE_LAYOUT)
   const owner = windows?.find(frame => frame.tabs.some(tab=>tab.id===tabId))
   return {
     model: owner ? choices?.[owner.desktop] : undefined,
-    presented: !!owner && owner.desktop === current && !owner.minimized &&
-      Object.values(layout?.arrangement.selected ?? {}).includes(tabId),
+    presented: !!owner && (detached || (owner.desktop === current && !owner.minimized &&
+      Object.values(layout?.arrangement.selected ?? {}).includes(tabId))),
   }
 }

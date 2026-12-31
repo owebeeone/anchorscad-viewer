@@ -1,3 +1,4 @@
+import { followCanvas } from './arcballWindow'
 import {AxisStrokes} from './axisStrokes'
 import {paintWorldAxes} from './worldAxes'
 import {setFaceNormals} from './sceneDisplay'
@@ -196,6 +197,8 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   camera.position.set(...previewCamera.position)
   const guides = new Scene()
   const controls = new ArcballControls(camera, canvas, guides)
+  const stopFollowing = followCanvas(canvas,controls)
+  let view = canvas.ownerDocument.defaultView ?? window
   // Arcball pans its gizmo group while target retains the configured starting point.
   const pivot = guides.children[0].position
   controls.cursorZoom = true
@@ -208,7 +211,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   let pendingFrame: number | undefined
   const cancelDraw = () => {
     if (pendingFrame !== undefined) {
-      cancelAnimationFrame(pendingFrame)
+      view.cancelAnimationFrame(pendingFrame)
       pendingFrame = undefined
     }
   }
@@ -223,7 +226,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
     }
   }
   const draw = () => {
-    if (pendingFrame === undefined) { pendingFrame = requestAnimationFrame(drawNow) }
+    if (pendingFrame === undefined) { pendingFrame = view.requestAnimationFrame(drawNow) }
   }
   const fit = (saved?: Pose) => {
     if (!fitCenteredCamera(camera, asset.radius, host.clientWidth, host.clientHeight)) { return }
@@ -241,7 +244,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   const resize = () => {
     const {clientWidth:w, clientHeight:h} = host
     if (!w || !h) { return }
-    renderer.setPixelRatio(window.devicePixelRatio)
+    renderer.setPixelRatio(view.devicePixelRatio)
     renderer.setSize(w,h,false)
     if (!fitted) { fit(initial) }
     else {
@@ -250,7 +253,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
       draw()
     }
   }
-  const observer = new ResizeObserver(resize)
+  let observer = new view.ResizeObserver(resize)
   observer.observe(host)
   resize()
   const save = () => commit(pose())
@@ -313,6 +316,17 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
   controls.addEventListener('end',finish)
   return {
     pose, zoom, reset,
+    syncWindow() {
+      const next = canvas.ownerDocument.defaultView
+      if (!next || next === view) { return }
+      cancelDraw()
+      // An observer owned by the opener can stop reporting after DOM adoption.
+      observer.disconnect()
+      view = next
+      observer = new view.ResizeObserver(resize)
+      observer.observe(host)
+      resize()
+    },
     display(faceNormals:boolean, worldOn:boolean) {
       if (flat === faceNormals && showWorld === worldOn) { return }
       if (flat !== faceNormals) {
@@ -395,7 +409,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
       image.height = canvas.height
       const context = image.getContext('2d')
       if (!context) { done(null); return }
-      context.fillStyle = getComputedStyle(host).backgroundColor
+      context.fillStyle = view.getComputedStyle(host).backgroundColor
       context.fillRect(0,0,image.width,image.height)
       context.drawImage(canvas,0,0)
       image.toBlob(done,'image/png')
@@ -416,6 +430,7 @@ export function mountScene(host: HTMLElement, asset: Geometry, initial: Pose | u
       controls.removeEventListener('start',begin)
       controls.removeEventListener('change',changed)
       controls.removeEventListener('end',finish)
+      stopFollowing()
       controls.dispose()
       scene.remove(asset.root)
       world?.dispose()

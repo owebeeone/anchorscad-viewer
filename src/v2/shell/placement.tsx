@@ -1,6 +1,6 @@
 import { useGrip } from '@owebeeone/grip-react'
 import { DESKTOP_OPEN_TOOL, grok } from '@grythjs/plugin-api'
-import { DESKTOP_WINDOWS_TAP, RESPONSIVE_ACTIONS, DESKTOP_FOCUSED_TAP, nextTabId } from '@grythjs/desktop'
+import { POPOUT_TABS, DESKTOP_WINDOWS_TAP, RESPONSIVE_ACTIONS, DESKTOP_FOCUSED_TAP, nextTabId } from '@grythjs/desktop'
 import { RESPONSIVE_LAYOUT, type ResponsiveSnapshot } from '@grythjs/desktop/responsive'
 import { PanelPlacement } from '@grythjs/desktop/responsive-model'
 import { isFormat, type Format } from '../firstTool'
@@ -49,7 +49,11 @@ export function usePlacement() {
   const focused = useGrip(DESKTOP_FOCUSED_TAP)
   const focus = useGrip(FOCUS_TAB)
 
+  const detached = useGrip(POPOUT_TABS)
   function canPlace(tab: string, direction: Direction) {
+    if (detached?.has(tab)) {
+      return direction === 'tab' && !!layout?.views.some(view => view.id === tab)
+    }
     return !!layout && !!destination(layout, tab, direction)
   }
 
@@ -57,6 +61,12 @@ export function usePlacement() {
     if (!open || !actions || !frames) { return false }
     const state = currentLayout()
     if (!state) { return false }
+    // A detached source has no rectangle. Let Gryth place its copy by role
+    // on the owning desktop, never on a different desktop's active model.
+    if (source && detached?.has(source)) {
+      if (direction !== 'tab' || !state.views.some(view => view.id === source)) { return false }
+      source = undefined
+    }
     const target = source && destination(state, source, direction)
     if ((source || direction !== 'tab') && !target) { return false }
     const before = frames.get()
@@ -101,6 +111,7 @@ export function DuplicateMenu({tabId, params, snapshot}: {tabId: string, params:
   const {model} = useViewerModel(tabId)
   const layout = useGrip(RESPONSIVE_LAYOUT)
   const {canPlace, place} = usePlacement()
+  const away = useGrip(POPOUT_TABS)?.has(tabId)
   const format = layout?.views.find(view => view.id === tabId)?.facet
   if (!format || !isFormat(format)) { return null }
   return <>
@@ -121,9 +132,9 @@ export function DuplicateMenu({tabId, params, snapshot}: {tabId: string, params:
     <div>
       {(['right', 'below', 'tab'] as const).map(direction => {
         const fits = canPlace(tabId, direction)
-        const reason = direction === 'right' ? 'Widen the pane to split right.' : 'Increase pane height to split below.'
+        const reason = away ? 'Dock back to split this view.' : direction === 'right' ? 'Widen the pane to split right.' : 'Increase pane height to split below.'
         return <div key={direction}>
-          <button disabled={!fits} onClick={event => {
+          <button title={away && direction === 'tab' ? 'Open a copy on the main desktop' : undefined} disabled={!fits} onClick={event => {
             if (place(format, tabId, direction, params)) { event.currentTarget.closest('details')?.removeAttribute('open') }
           }}>Duplicate {direction === 'tab' ? 'as tab' : direction}</button>
           {!fits && direction !== 'tab' && <small>{reason}</small>}
