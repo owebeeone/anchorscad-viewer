@@ -30,3 +30,15 @@ it('requires a unique mapping for other source locations', () => {
   expect(resolveSource({repo}, [other, conflicting], 'src/switch/button.py', base)).toBeUndefined()
   expect(resolveSource({repo}, [other], 'button.py', base)).toBeUndefined()
 })
+
+it('resolves an indexed helper beside its published caller at the recorded commit',()=>{
+  const caller = {module:'board.button',repo}
+  const helper = {module:'board.profile'}
+  const path = 'board/profile.py'
+  expect(resolveSource(caller,[helper],path,base)?.url).toBe('https://raw.githubusercontent.com/group/project/abc1234/src/board/profile.py')
+  expect(resolveSource(caller,[],path,base)).toBeUndefined()
+  expect(resolveSource(caller,[helper],'profile.py',base)).toBeUndefined()
+  expect(resolveSource(caller,[{module:'other.profile'}],'other/profile.py',base)).toBeUndefined()
+  expect(resolveSource({...caller,sourceFile:'output/button.py'},[helper],path,base)).toBeUndefined()
+  expect(resolveSource(caller,[helper,helper],path,base)).toBeUndefined()
+})

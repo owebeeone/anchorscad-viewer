@@ -98,3 +98,12 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
   .anchor-bar { flex-wrap: wrap; row-gap: .35em; }
   .anchor-viewers { order: 1; flex: 0 0 100%; max-width: 100%; }
 }
+.anchor-guide .guide-lead { font-size:1.25em; line-height:1.25; }
+.anchor-guide p { margin:.65em 0; }
+.anchor-guide .guide-example { padding:.6em 1em; margin:1em 0; border-left:3px solid var(--accent); background:var(--panel); border-radius:.3em; }
+.anchor-guide .guide-example h3 { margin:0; }
+.anchor-guide .guide-example p:last-child { margin-bottom:0; }
+.anchor-guide code { font-size:.94em; font-weight:600; }
+.anchor-guide ul { margin:.4em 0; padding-left:1.2em; }
+.anchor-guide li { margin:.25em 0; }
+.anchor-guide details { border-top:1px solid var(--border); margin:.8em 0; }

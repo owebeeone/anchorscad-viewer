@@ -23,6 +23,10 @@ try {
   await page.locator('#anchor-about button').first().tap()
   const logo = button('About AnchorSCAD Browser')
   await logo.click()
+  for (const suffix of ['', ' Core', ' Browser', ' Viewer']) {
+    const link = page.getByRole('link',{name:'AnchorSCAD'+suffix,exact:true})
+    assert.equal(await link.getAttribute('href'),'https://github.com/owebeeone/anchorscad'+suffix.toLowerCase().replace(' ','-'))
+  }
   await page.getByRole('dialog',{name:'About AnchorSCAD',exact:true}).waitFor()
   await page.keyboard.press('Escape')
   await page.waitForFunction(()=>document.activeElement?.id==='anchor-logo')

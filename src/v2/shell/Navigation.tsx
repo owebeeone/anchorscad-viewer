@@ -99,7 +99,6 @@ export function useCreateDesktop() {
 
 function promptBinding(dialog: HTMLDialogElement | null) {
   if (!dialog) { return }
-  const opener = document.activeElement?.id === 'anchor-logo' ? 'anchor-logo' : 'anchor-open'
   dialog.showModal()
   dialog.querySelector<HTMLElement>(':scope > button')?.focus()
   return () => { dialog.close() }
@@ -183,15 +182,34 @@ function About() {
   const gallery = useGrip(GALLERY)
   return <section className="anchor-guide">
     {import.meta.env.DEV && Status && <Status />}
-    <p>Choose an example in Models. Each inspection has its own zoom and part selector, so you can compare details without changing the other view.
-      Drag a tab group by its handle to compare views side by side, or use panel actions to split the group.</p>
-    <h3>Loaded repositories</h3>
-    {gallery?.loading ? 'Loading gallery…' : gallery?.error ?? (gallery?.repositories.length
-      ? <ul>{gallery.repositories.map(name => <li key={name}>{name}</li>)}</ul> : 'No repositories listed.')}
-    <p>{[gallery?.version, gallery?.generated].filter(Boolean).join(' · ')}</p>
+    <h3 className="guide-lead">Explore a 3D model and see how it was built.</h3>
+    <p>AnchorSCAD is a Python library for parametric 3D modelling. You assemble parts
+      using named anchors. Attach a lid to the top of a box and it follows the box
+      when you change its height.</p>
+    <p>In this browser, you can rotate a model alongside its Python source,
+      inspect individual components and follow the paths that define its shape.
+      Drag a tab to the edge of a pane to compare views side by side.</p>
+    <div className="guide-example">
+      <h3>Trace a curve back to Python</h3>
+      {gallery?.examples.some(item=>item.shape==='BoxSideBevels' && item.name==='bevelled_profile')
+        ? <p>In <strong>Models</strong>, search for <code>BoxSideBevels</code> and choose <code>bevelled_profile</code>.</p>
+        : <p>In <strong>Models</strong>, choose an example with paths.</p>}
+      <p>Open <strong>Paths</strong>, select a curve and click <strong>Show source</strong> to jump
+        to the line that created it.</p>
+    </div>
     <h3>Source repositories</h3>
-    <p><a href="https://github.com/owebeeone/anchorscad-core" rel="noreferrer" target="_blank">AnchorSCAD core</a>
-      {' · '}<a href="https://github.com/owebeeone/anchorscad-viewer" rel="noreferrer" target="_blank">Browser</a></p>
+    <ul>
+      <li><a href="https://github.com/owebeeone/anchorscad" rel="noreferrer" target="_blank">AnchorSCAD</a> — model library and getting started</li>
+      <li><a href="https://github.com/owebeeone/anchorscad-core" rel="noreferrer" target="_blank">AnchorSCAD Core</a> — modelling API and geometry</li>
+      <li><a href="https://github.com/owebeeone/anchorscad-browser" rel="noreferrer" target="_blank">AnchorSCAD Browser</a> — published gallery and model files</li>
+      <li><a href="https://github.com/owebeeone/anchorscad-viewer" rel="noreferrer" target="_blank">AnchorSCAD Viewer</a> — source code for this web app</li>
+    </ul>
+    <details>
+      <summary>Loaded repositories{gallery?.examples.length ? ' · '+gallery.examples.length+' examples' : ''}</summary>
+      {gallery?.loading ? 'Loading gallery…' : gallery?.error ?? (gallery?.repositories.length
+        ? <ul>{gallery.repositories.map(name => <li key={name}>{name}</li>)}</ul> : 'No repositories listed.')}
+      <p>{[gallery?.version, gallery?.generated].filter(Boolean).join(' · ')}</p>
+    </details>
     <Startup />
   </section>
 }

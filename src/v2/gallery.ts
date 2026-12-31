@@ -64,6 +64,7 @@ export interface RunnerModule {
 }
 interface Gallery {
   loading: boolean
+  sources: {module:string,repo?:RunnerModule['source_repo'],sourceFile?:string}[]
   moduleErrors: {module:string,error:string}[]
   missing?:number[]
   warning?:string
@@ -117,6 +118,7 @@ export function parseGallery(data: {module_status: RunnerModule[]}) {
     }))))
   return {
     examples,
+    sources:data.module_status.map(m=>({module:m.module_name,repo:m.source_repo,sourceFile:m.source_file})),
     moduleErrors:data.module_status.flatMap(m => errorText(m.module_load_error) ? [{module:m.module_name,error:errorText(m.module_load_error)}] : []),
     modules: [...new Set(examples.map(example => example.module))].sort(),
     repositories: [...new Set(data.module_status.flatMap(m => m.source_repo?.repo_name ? [m.source_repo.repo_name] : []))].sort(),
@@ -126,7 +128,7 @@ export function parseGallery(data: {module_status: RunnerModule[]}) {
 export function registerGallery(grok: Grok) {
   let resolveReady!: (choices:Record<number,Example>) => void
   const ready = new Promise<Record<number,Example>>(resolve => { resolveReady = resolve })
-  const empty: Gallery = { loading:true, generation:crypto.randomUUID(),moduleErrors:[],modules:[], repositories:[], examples:[], retry }
+  const empty: Gallery = { loading:true, generation:crypto.randomUUID(),sources:[],moduleErrors:[],modules:[], repositories:[], examples:[], retry }
   const index = createAtomValueTap(GALLERY, {initial: empty})
   grok.registerTap(index)
   const selected = createAtomValueTap(SELECTIONS,{initial:{} as Record<number,Example & Selected>})

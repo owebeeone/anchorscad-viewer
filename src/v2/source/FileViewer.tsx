@@ -173,7 +173,7 @@ export function FileViewer({tabId,format}: {tabId:string, format:Format}) {
   const explicit = !!model && sourceKey === model.revision
   const requested = explicit ? file : ''
   const target: Target | undefined = pythonFile && model && !selected
-    ? resolveSource(model, gallery?.examples ?? [], requested, document.baseURI)
+    ? resolveSource(model, gallery?.sources ?? [], requested, document.baseURI)
     : path ? {url:galleryURL(path,document.baseURI),origin:pythonFile ? 'Gallery copy' : undefined} : undefined
   const url = target?.url ?? ''
   const name = url ? decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') : requested

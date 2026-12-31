@@ -6,6 +6,7 @@ interface Repository {
   file_path_in_repo?: string
 }
 export interface Source {
+  module?: string
   sourceFile?: string
   repo?: Repository
 }
@@ -38,8 +39,23 @@ function matches(item: Source, file: string) {
   return file === copy || file === path || 'src/' + file === path || !!path && file.endsWith('/' + path)
 }
 
-// A segment in another module needs its own Runner mapping. A shared basename
-// alone is insufficient to identify a repository, revision or bundled file.
+// Runner can list a helper with no examples and no source metadata. Only infer
+// a sibling when the full Python module is indexed and the caller is published.
+function sibling(current:Source, catalogue:Source[], requested:string):Source|undefined {
+  const repo = current.repo
+  const relative = requested.replace(/^src\//,'')
+  if (!repo?.is_on_origin || current.sourceFile || !current.module ||
+      !/^(?:[a-zA-Z_]\w*\/)+[a-zA-Z_]\w*\.py$/.test(relative)) { return }
+  const path = clean(repo.file_path_in_repo)
+  const caller = current.module.replaceAll('.','/')+'.py'
+  if (path !== 'src/'+caller && path !== caller) { return }
+  const directory = caller.slice(0,caller.lastIndexOf('/')+1)
+  if (relative.slice(0,relative.lastIndexOf('/')+1) !== directory) { return }
+  const helpers = catalogue.filter(entry=>entry.module===relative.slice(0,-3).replaceAll('/','.'))
+  if (helpers.length !== 1 || helpers[0].sourceFile || helpers[0].repo) { return }
+  return {repo:{...repo,file_path_in_repo:path.slice(0,-caller.length)+relative}}
+}
+
 export function resolveSource(current: Source, catalogue: Source[], file: string, base: string): Target | undefined {
   let item = current
   const requested = clean(file)
@@ -50,8 +66,10 @@ export function resolveSource(current: Source, catalogue: Source[], file: string
       const repo = entry.repo
       candidates.set(JSON.stringify([repo?.repo_name, repo?.commit_id, repo?.file_path_in_repo, entry.sourceFile]), entry)
     }
-    if (candidates.size !== 1) { return }
-    item = [...candidates.values()][0]
+    if (candidates.size > 1) { return }
+    const match = candidates.values().next().value ?? sibling(current,catalogue,requested)
+    if (!match) { return }
+    item = match
   }
   const repo = item.repo
   const revision = repo?.commit_id
