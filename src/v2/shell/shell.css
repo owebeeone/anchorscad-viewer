@@ -12,6 +12,7 @@ body { background: #111827; color: #d1d5db; font: 15px system-ui, sans-serif; }
   background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; border: 1px solid var(--border);
   border-radius: .4em; min-height: 38px; padding: .4em .8em; cursor: pointer;
 }
+.anchor-bar #anchor-logo { display:grid; place-items:center; padding:0; width:38px; flex-shrink:0; border-color:transparent; }
 .anchor-bar button:disabled { opacity: .58; cursor: default; }
 .anchor-bar button:enabled:hover, .anchor-bar [aria-current] {
   background: color-mix(in srgb, var(--accent) 20%, transparent);

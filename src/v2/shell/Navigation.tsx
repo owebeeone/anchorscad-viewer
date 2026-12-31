@@ -99,6 +99,7 @@ export function useCreateDesktop() {
 
 function promptBinding(dialog: HTMLDialogElement | null) {
   if (!dialog) { return }
+  const opener = document.activeElement?.id === 'anchor-logo' ? 'anchor-logo' : 'anchor-open'
   dialog.showModal()
   dialog.querySelector<HTMLElement>(':scope > button')?.focus()
   return () => { dialog.close() }
@@ -405,13 +406,14 @@ export function Sidebar() {
 
 function showDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) { return }
+  const opener = document.activeElement?.id === 'anchor-logo' ? 'anchor-logo' : 'anchor-open'
   dialog.showModal()
   const row = dialog.querySelector<HTMLElement>('[aria-current="page"]')
   row?.focus({preventScroll: true})
   row?.scrollIntoView({block: 'nearest'})
   return () => {
     dialog.close()
-    document.getElementById('anchor-open')?.focus({preventScroll: true})
+    document.getElementById(opener)?.focus({preventScroll: true})
   }
 }
 
@@ -477,7 +479,10 @@ export function Navigation() {
     {import.meta.env.DEV && import.meta.env.MODE === 'anchorscad-debug' && <InitialComparison />}
     <button id="anchor-open" aria-label="Open AnchorSCAD menu" aria-haspopup="dialog"
       aria-expanded={menu} onClick={() => handle?.set('menu')}>☰</button>
-    <img src={logo} alt="AnchorSCAD Browser" width="28" height="28"/>
+    <button id="anchor-logo" title="About AnchorSCAD" aria-label="About AnchorSCAD Browser"
+      aria-haspopup="dialog" aria-expanded={panel==='about'} onClick={()=>handle?.set('about')}>
+      <img src={logo} alt="" width="28" height="28"/>
+    </button>
     <strong title={example?.module} aria-label={['Desktop ' + current, example?.module, title].filter(Boolean).join(' · ')}>
       Desktop {current} · {title}
     </strong>
