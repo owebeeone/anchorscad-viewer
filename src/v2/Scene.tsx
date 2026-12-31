@@ -1,3 +1,4 @@
+import {partLabel} from './assembly'
 import { DESKTOP_THEME, THEMES } from '@grythjs/desktop'
 import { LightControls } from './LightControls'
 import { readLights, soloMix } from './lighting'
@@ -35,6 +36,7 @@ export const sceneFields = [backdrop.link, lights.link, brightness.link, palette
 
 interface Frame { key: string, ready?: boolean, error?: string }
 interface Output {
+  partId: string
   lights:string
   brightness:number
   tabId:string
@@ -214,7 +216,7 @@ class SceneTap extends AtomValueTap<Frame> {
     this.lease = lease
     void lease.bytes.then(async bytes => {
       if (this.lease !== lease) { return }
-      const geometry = await parseScene(output.format, bytes, output.url)
+      const geometry = await parseScene(output.format, bytes, output.url, output.partId)
       if (this.lease !== lease) {
         geometry.release()
         return
@@ -234,6 +236,17 @@ class SceneTap extends AtomValueTap<Frame> {
   pose(): Pose | undefined { return this.mounted?.pose() }
   zoom(factor: number) { this.mounted?.zoom(factor) }
   fit() { this.mounted?.reset() }
+
+  selection(key:string) {
+    return this.output?.key === key ? this.geometry?.selection : undefined
+  }
+
+  saveStl(key:string) {
+    const selection = this.selection(key)
+    if (!this.output || !selection?.printable) { return }
+    const name = selection.selected ? '-' + partLabel(selection.selected).replace(/[^a-zA-Z0-9_-]+/g,'_') : ''
+    saveAsset(selection.stl(), this.output.url.replace(/\.glb$/i, name + '.stl'))
+  }
 
   save(key: string) {
     if (this.output?.key !== key) { return }
@@ -288,21 +301,20 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
   const expanded = useGrip(MORE) ?? false
   const more = useGrip(MORE_TAP)
   const label = format.toUpperCase()
-  const named = model?.parts.some(item => item[format] && item[format] !== model[format])
-  const selected = model && named && id
-    ? model.parts.find(item => item[format] && partToken(id,model,item.id) === token) : undefined
-  const partId = selected?.id ?? ''
-  const file = selected ? selected[format] : model?.[format]
+  const partId = model ? savedPartId(id,model,token) : ''
+  const file = model?.glb
+  const threeMF = model?.['3mf']
   const url = file ? new URL('../' + file, document.baseURI).href : ''
   const bind = (owner: string) => JSON.stringify([owner,model?.incarnation,model?.revision,partId,format,url])
   const binding = bind(id)
   const key = JSON.stringify([generation,binding])
-  const output = model && id && cameraHandle && paletteHandle ? {lights:soloMix(lightSettings,solo),brightness:intensity,tabId,key,binding,generation,format,url,camera:cameraHandle,palette:paletteHandle} : undefined
+  const output = model && id && cameraHandle && paletteHandle ? {partId,lights:soloMix(lightSettings,solo),brightness:intensity,tabId,key,binding,generation,format,url,camera:cameraHandle,palette:paletteHandle} : undefined
   const current = frame?.key === key ? frame : undefined
+  const selection = load?.selection(key)
   const items = load?.items(key) ?? []
   const state = restorePalette(savedPalette,binding,items)
   const update = (next:PaletteState) => load?.updatePalette(key,next)
-  const title = model ? model.shape + ' · ' + model.name + (selected ? ' · ' + partId.replaceAll('_',' ') : '') : 'Select a model'
+  const title = model ? model.shape + ' · ' + model.name + (selection?.selected ? ' · ' + partLabel(selection.selected) : '') : 'Select a model'
   return <section className="scene-pane" aria-label={label + ' inspection ' + tabId}>
     <header className="scene-toolbar" onKeyDown={event => {
       if (event.key === 'Escape' && toggleLight?.get()) {
@@ -322,13 +334,11 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
       }
     }}>
       <strong title={title}>{label} · {title}</strong>
-      {model && named && <select aria-label="Part" value={partId} onChange={event => {
+      {model && selection && selection.options.length > 0 && <select aria-label="Part" value={selection.selected} onChange={event => {
         choose?.set(partToken(id,model,event.currentTarget.value))
       }}>
-        <option value="" disabled={!model[format]}>Main{model[format] ? '' : ' — no ' + label}</option>
-        {model.parts.map(item => <option key={item.id} value={item.id} disabled={!item[format]}>
-          {item.id.replaceAll('_',' ')}{item[format] ? '' : ' — no ' + label}
-        </option>)}
+        <option value="">Main</option>
+        {selection.options.map(item => <option key={item} value={item}>{partLabel(item)}</option>)}
       </select>}
       {file && <div className="scene-zoom">
         <button disabled={!current?.ready} aria-label="Zoom out" onClick={() => load?.zoom(1.25)}>−</button>
@@ -374,15 +384,17 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
             sceneCamera:pose ? JSON.stringify([bind(next),...pose]) : '',
           }
         }}/>
+        {threeMF && <a download href={new URL('../'+threeMF,document.baseURI).href} title="Original 3MF assembly">Save 3MF</a>}
         {file && <>
           <button className="scene-zoom-extra" disabled={!current?.ready} onClick={() => load?.zoom(1.25)}>Zoom out</button>
           <button className="scene-zoom-extra" disabled={!current?.ready} onClick={() => load?.zoom(0.8)}>Zoom in</button>
-          <button disabled={!current?.ready} onClick={() => load?.save(key)}>Save</button>
+          <button disabled={!current?.ready} title="Original GLB assembly" onClick={() => load?.save(key)}>Save GLB</button>
+          <button disabled={!selection?.printable} title="Printable STL of the chosen part or assembly, without references" onClick={() => load?.saveStl(key)}>Save STL</button>
           <button disabled={!current?.ready} onClick={() => load?.snapshot(key)}>Snapshot</button>
         </>}
       </div>
     </header>
-    {model && !selected && savedPartId(id,model,token) &&
+    {selection && partId && !selection.selected &&
       <small role="status">Saved part unavailable. Returned to Main.</small>}
     <div className="scene-stage" style={{backgroundColor:background}}>
       <div className="scene-surface" style={{backgroundColor:load?.currentColor(background) ?? background}} ref={node => {
@@ -392,7 +404,7 @@ export function Scene({tabId,format}: {tabId:string,format:Format}) {
       {presented && state.open && items.length > 0 && <Palette key={key} title={label+' · '+title}
         items={items} state={state} update={update} fit={ids=>load?.fitItems(ids)} />}
       {!model ? <p>Choose an example in Models.</p>
-        : !file ? <p>No {label} for this output.{named ? ' Select another part.' : ''}</p>
+        : !file ? <p>No {label} for this output.</p>
         : current?.error ? <div role="alert"><p>{current.error}</p>
           <button onClick={() => { if (output) { load?.retry(output) } }}>Reload</button></div>
         : !current?.ready ? <p role="status">Loading {label}…</p> : null}

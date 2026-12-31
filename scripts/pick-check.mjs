@@ -14,7 +14,7 @@ try {
   const query = page.getByRole('searchbox',{name:'Find a model'})
   await query.fill('SquareSphereOperation')
   await page.locator('.gallery-cards button').first().click()
-  for (const format of ['STL','GLB','3MF']) {
+  for (const format of ['GLB']) {
     await page.getByRole('button',{name:'Show '+format,exact:true}).click()
     const canvas = page.locator('.scene-pane:visible canvas')
     await canvas.waitFor()

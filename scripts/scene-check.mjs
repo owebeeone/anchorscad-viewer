@@ -6,8 +6,8 @@ const base = new URL(process.env.VIEWER_URL || 'http://127.0.0.1:5279/v2/')
 assert(['localhost','127.0.0.1','[::1]'].includes(base.hostname))
 const browser = await chromium.launch()
 try {
-  for (const [shape,format] of [['BanisterBracket','GLB'],['BoxCylinder','STL'],['BoxCylinder','3MF']]) {
-    const page = await browser.newPage({viewport:{width:1600,height:920}})
+  for (const [shape,format] of [['BanisterBracket','GLB']]) {
+    const page = await browser.newPage({viewport:{width:2340,height:920}})
     page.setDefaultTimeout(10000)
     const errors = []
     const responses = []
@@ -43,7 +43,7 @@ try {
 
     await page.context().setOffline(true)
     for (const pane of [first,second]) {
-      assert((await download(pane,'Save')).equals(original))
+      assert((await download(pane,'Save GLB')).equals(original))
     }
     const still = await download(first,'Snapshot')
     const before = await download(second,'Snapshot')
@@ -190,27 +190,30 @@ try {
     await second.getByRole('button',{name:'Theme',exact:true}).click()
     assert.equal(await background.inputValue(),'#111827')
     await lighting.click()
-    const ids = format === 'GLB' ? ['left_physical','right_physical'] : ['','default_physical']
-    if (format === 'GLB') {
-      assert(await first.locator('option[value=default_physical]').isDisabled())
-    }
+    const ids = ['part:left','part:right']
+    assert.equal(await page.getByRole('button',{name:/^Show (3MF|STL)$/}).count(),0)
+    assert.equal(await first.getByText('Save 3MF',{exact:true}).count(),1)
     for (const [index,id] of ids.entries()) {
       const pane = panes.nth(index)
       await pane.getByRole('combobox').selectOption(id)
       await pane.locator('canvas').waitFor()
       if (id) {
         const pending = page.waitForEvent('download')
-        await pane.getByRole('button',{name:'Save',exact:true}).click()
+        await pane.getByRole('button',{name:'Save STL',exact:true}).click()
         const result = await pending
-        assert(result.suggestedFilename().includes(id))
-        assert((await readFile(await result.path())).equals(await responses.at(-1).body()))
+        assert(result.suggestedFilename().endsWith(id.slice(5)+".stl"))
+        const bytes = await readFile(await result.path())
+        const triangles = bytes.readUInt32LE(80)
+        assert.equal(triangles, index === 0 ? 292 : 2308)
+        assert.equal(bytes.length,84+50*triangles)
+        assert((await download(pane,'Save GLB')).equals(original))
       }
     }
     await page.reload()
     await second.locator('canvas').waitFor()
     assert.deepEqual(await panes.locator('select').evaluateAll(nodes => nodes.map(node => node.value)), ids)
     assert.deepEqual(errors,[])
-    console.log(shape,format,'passed shared fetch, offline Save, Arcball, Snapshot, part files and reload')
+    console.log(shape,format,'passed shared fetch, offline Save, Arcball, Snapshot, named parts, generated STL and reload')
     await page.close()
   }
 } finally {

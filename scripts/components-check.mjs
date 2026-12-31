@@ -5,7 +5,7 @@ const base = new URL(process.env.VIEWER_URL || 'http://127.0.0.1:5279/v2/')
 assert(['localhost','127.0.0.1','[::1]'].includes(base.hostname))
 const browser = await chromium.launch()
 try {
-  const page = await browser.newPage({viewport:{width:1700,height:970}})
+  const page = await browser.newPage({viewport:{width:2340,height:970}})
   page.setDefaultTimeout(18000)
   const errors = []
   const files = []
@@ -23,14 +23,14 @@ try {
     await button(pane,'Snapshot').click()
     return readFile(await (await pending).path())
   }
-  for (const [index,format] of ['GLB','3MF'].entries()) {
+  for (const [index,format] of ['GLB','GLB'].entries()) {
     await page.locator('#anchor-open').click()
     await page.getByText('Viewers',{exact:true}).click()
-    await button(page,index ? 'Open 3MF beside' : format).click()
+    await button(page,index ? 'Open GLB beside' : format).click()
     const pane = panes.nth(index)
     await button(pane,'Components').click()
-    assert.equal(files.length,index+1)
-    assert(files[index].endsWith('.'+format.toLowerCase()))
+    assert.equal(files.length,1)
+    assert(files[0].endsWith('.'+format.toLowerCase()))
     const before = await capture(pane)
     const search = pane.getByLabel('Search components')
     await search.fill('J3')

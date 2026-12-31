@@ -2,16 +2,16 @@ import type { Example } from './gallery'
 import { preferredViewer } from './stores'
 
 export const formats = [
-  'test-view', 'stl', 'glb', '3mf', 'paths', 'graph', 'python', 'scad', 'logs',
+  'test-view', 'glb', 'paths', 'graph', 'python', 'scad', 'logs',
 ] as const
 export type Format = typeof formats[number]
 export const labels: Record<Format,string> = {
-  'test-view': 'PNG', glb: 'GLB', '3mf': '3MF', stl: 'STL',
+  'test-view': 'PNG', glb: 'GLB',
   paths: 'Paths', graph: 'Graph', python: 'Python source', scad: 'Generated SCAD',
   logs: 'Runner log',
 }
 const automatic: Format[] = [
-  'test-view', 'glb', '3mf', 'stl', 'paths', 'graph', 'python', 'scad', 'logs',
+  'test-view', 'glb', 'paths', 'graph', 'python', 'scad', 'logs',
 ]
 export function isFormat(id: string): id is Format {
   return formats.some(format => format === id)

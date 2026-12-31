@@ -44,7 +44,7 @@ export function boot(root: HTMLElement) {
   const scenes = sceneTaps()
   const files = fileTaps()
   const viewer = {role:'main',defaultSize:{w:540,h:450}}
-  const scene = (format:'glb'|'3mf'|'stl') => ({
+  const scene = (format:'glb') => ({
     ...viewer,label:labels[format],linkFields:sceneFields,tabTaps:scenes,
     windowComponent: ({tabId}:{tabId:string}) => <Scene tabId={tabId} format={format}/>,
   })
@@ -53,7 +53,7 @@ export function boot(root: HTMLElement) {
     windowComponent: ({tabId}:{tabId:string}) => <FileViewer tabId={tabId} format={format}/>,
   })
   addEntry(plugin, { tools: {
-    glb:scene('glb'), '3mf':scene('3mf'), stl:scene('stl'),
+    glb:scene('glb'),
     paths:{...viewer,label:labels.paths,windowComponent:Paths,linkFields:pathFields,tabTaps:pathTaps()},
     python:file('python'), graph:file('graph'), scad:file('scad'), logs:file('logs'),
     models: { label: 'Models', role: 'models', defaultSize: { w: 300, h: 480 }, windowComponent: Models, tabTaps: modelTaps },

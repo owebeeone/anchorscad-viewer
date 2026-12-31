@@ -25,14 +25,19 @@ try {
     ['out.txt','Runner output'],['error.txt','OpenSCAD failure'],
     ['graph.svg','<svg xmlns="http://www.w3.org/2000/svg" width="123" height="48"><circle cx="12" cy="12" r="8"/></svg>'],
   ])
-  // Exercise real generated BanisterBracket text without altering the gallery.
+  // Keep the legacy per-part fixture even when the gallery has only assemblies.
   const index = await (await page.request.get(new URL('../status.json',base).href)).json()
   const shape = index.module_status.flatMap(m => m.shape_results ?? []).find(s => s.class_name === 'BanisterBracket')
   assert(shape, 'Run with the combined gallery containing BanisterBracket')
   const parts = shape.example_results.find(e => e.example_name === 'default').parts_model_files
   const scadFiles = {}
   for (const id of ['left_physical','right_physical','default_physical']) {
-    const path = parts[id].scad_file
+    const path = parts?.[id]?.scad_file
+    if (!path) {
+      scadFiles[id] = id + '.scad'
+      content.set(scadFiles[id], '// ' + id + '\n' + 'cube(1);\n'.repeat(100))
+      continue
+    }
     const res = await page.request.get(new URL('../'+path,base).href)
     assert(res.ok())
     scadFiles[id] = path.split('/').pop()

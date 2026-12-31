@@ -1,3 +1,4 @@
+import {assembly} from './assembly'
 import { direction, readLights } from './lighting'
 import {
   AmbientLight, Box3, Color, DirectionalLight, Group, Material, Mesh,
@@ -97,7 +98,7 @@ function dispose(root: Object3D) {
 
 // Each lease shares only file bytes. Parsing locally preserves the exporter's
 // split normals and gives each pane sole ownership of its materials and buffers.
-export async function parseScene(format: Format, bytes: Blob, url: string) {
+export async function parseScene(format: Format, bytes: Blob, url: string, requested = '') {
   const data = await bytes.arrayBuffer()
   const root = new Group()
   let restore: (() => void) | undefined
@@ -126,7 +127,12 @@ export async function parseScene(format: Format, bytes: Blob, url: string) {
       color: vertexColors ? 0xffffff : 0xf9d72c, vertexColors, roughness: 0.7,
     })))
   }
-  const release = () => { restore?.(); dispose(root) }
+  const selection = assembly(root, requested)
+  const release = () => {
+    restore?.()
+    root.add(selection.excluded)
+    dispose(root)
+  }
   const bounds = new Box3().setFromObject(root).getBoundingSphere(new Sphere())
   if (!Number.isFinite(bounds.radius) || bounds.radius <= 0) {
     release()
@@ -139,7 +145,7 @@ export async function parseScene(format: Format, bytes: Blob, url: string) {
     catch { /* Malformed optional metadata must not disable geometry. */ }
     if (!items.length) { items = namedMeshes(root) }
   }
-  return {format, root, radius:bounds.radius, release, items}
+  return {format, root, selection, radius:bounds.radius, release, items}
 }
 
 export type Geometry = Awaited<ReturnType<typeof parseScene>>

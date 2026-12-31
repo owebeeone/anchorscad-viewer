@@ -1,3 +1,4 @@
+import {partLabel} from '../assembly'
 import { decode as decodePaths } from '../paths/state'
 import { savedPartId } from '../png'
 import { createAtomValueTap, type AtomTapHandle, useGrip } from '@owebeeone/grip-react'
@@ -366,7 +367,7 @@ export function Sidebar() {
       {views.map(view => {
         if (!isFormat(view.facet)) { return null }
         const format = view.facet
-        const scene = ['glb', 'stl', '3mf'].includes(format)
+        const scene = format === 'glb'
         const hasParts = format === 'test-view' || scene || format === 'scad'
           || selected?.parts.some(item => item[format] && item[format] !== selected[format])
         const token = view.params?.[format === 'test-view' ? 'pngPart' : scene ? 'scenePart' : 'filePart']
@@ -382,7 +383,7 @@ export function Sidebar() {
         return <button key={view.id} onClick={() => reveal(view)}
           aria-current={layout?.focused === view.id ? 'true' : undefined}>
           {labels[view.facet]} {tabs.filter(t => t.facet === view.facet).indexOf(view) + 1}
-          {hasParts && ' · ' + (part?.id.replaceAll('_',' ') ?? 'Main')}
+          {hasParts && ' · ' + (scene ? partLabel(id) : part?.id.replaceAll('_',' ') ?? 'Main')}
           {stream && (stream === logs[0] ? ' · Errors' : ' · Output')}
           {view.frame.minimized && ' · Minimised'}
         </button>

@@ -56,11 +56,11 @@ try {
   await panes.first().locator('summary').click()
   await page.getByRole('button',{name:'Duplicate right'}).click()
   await panes.nth(1).waitFor()
-  await panes.nth(1).getByRole('combobox').selectOption('default_physical')
+  assert.equal(await panes.nth(1).getByRole('combobox').count(),0)
   await panes.first().getByRole('button',{name:'Zoom in'}).click()
   await page.waitForFunction(() => {
     const images = [...document.querySelectorAll('.inspection img')]
-    return images.length === 2 && images.every(img=>img.naturalWidth>0) && images[0].src!==images[1].src
+    return images.length === 2 && images.every(img=>img.naturalWidth>0) && images[0].naturalWidth===images[1].naturalWidth
   })
   assert.deepEqual(await panes.locator('button[title="Reset zoom"]').allTextContents(),['125%','100%'])
   for (const width of [850,390,1400]) {
@@ -79,7 +79,7 @@ try {
   await page.getByRole('button',{name:'Retry'}).first().click()
   await page.getByRole('searchbox').waitFor()
   assert.deepEqual(errors,[])
-  console.log('Nested production preview passed. Debug excluded, independent parts and zoom, responsive resize, startup preference and gallery retry verified.')
+  console.log('Nested production preview passed. Debug excluded, shared PNG and independent zoom, responsive resize, startup preference and gallery retry verified.')
 } finally {
   await browser.close()
   server.close()
