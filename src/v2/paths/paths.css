@@ -1,0 +1,11 @@
+.paths-tool {height:100%;overflow:auto;display:flex;flex-direction:column;min-width:0}
+.paths-tool :is(header,footer,.paths-row) {display:flex;align-items:center;gap:.45em;padding:.55em;flex-wrap:wrap;overflow-wrap:anywhere}
+.paths-tool header strong {flex:1}
+.paths-tool :is(button,select) {max-width:100%;padding:.35em .55em;border-radius:.4em;color:inherit;background:var(--panel);border:1px solid #64748b;font:inherit;cursor:pointer}
+.paths-tool button:disabled {opacity:.5;cursor:default}
+.paths-tool footer {border-top:1px solid #64748b55;max-height:30%;overflow:auto}
+.paths-tool footer div {width:100%}
+.paths-tool footer button {color:var(--accent);padding:.2em .4em}
+.paths-tool input[type="range"] {min-width:50px;flex:1}
+.paths-drawing {flex:1;min-height:130px;touch-action:none;cursor:grab}
+.paths-drawing :is(path,circle) {cursor:pointer}

@@ -1,0 +1,56 @@
+.gallery-browser {display:flex;flex-direction:column;gap:9px;padding:12px;height:100%;min-height:0;box-sizing:border-box}
+.gallery-browser input {width:100%;background:var(--win);color:inherit;border:1px solid #64748b;border-radius:6px;padding:8px;font:inherit}
+.gallery-results {overflow:auto;min-height:0;flex:1}
+.gallery-browser small {display:block;opacity:.78;overflow-wrap:anywhere}
+.gallery-results button {display:block;text-align:left;width:100%;padding:10px;border:none;border-bottom:1px solid #64748b44;background:transparent;overflow-wrap:anywhere;color:inherit;font:inherit;cursor:pointer}
+.gallery-results button:hover,.gallery-results button[aria-pressed=true] {background:#60a5fa25}
+.gallery-results button[aria-pressed=true] {box-shadow:inset 3px 0 var(--accent)}
+.gallery-browser figure {margin:0;text-align:center;max-height:40%;overflow:auto}
+.gallery-browser img {max-width:100%;max-height:20vh;object-fit:contain}
+.inspection-welcome,.inspection {height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto}
+.inspection-welcome {text-align:center;padding:20px;box-sizing:border-box;justify-content:safe center}
+.inspection-welcome img {height:40%;max-width:100%;object-fit:contain}
+.inspection-welcome p {max-width:32ch;opacity:.8;margin:0 0 1.25rem}
+.inspection-welcome button,.inspection button,.inspection select {font:inherit;color:inherit;background:var(--panel);border:1px solid #64748b;border-radius:.5em;padding:.45em .75em;cursor:pointer}
+.inspection-welcome button {background:#2563eb;color:white;border:none}
+.inspection :is(header,footer) {display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;padding:.65rem}
+.inspection a {color:var(--accent)}
+.inspection-scroll {overflow:auto;min-height:0;flex:1;width:100%;display:flex}
+.inspection-scroll img {margin:auto;flex-shrink:0;object-fit:contain}
+.inspection :is(header,footer) {max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.inspection select {max-width:100%;text-overflow:ellipsis}
+.inspection button:disabled {cursor:default;opacity:.55}
+.inspection-scroll p,.inspection [role=alert] {margin:auto;text-align:center}
+
+.module-list { flex: 0 1 43%; min-height: 0; overflow: auto; border-block: 1px solid var(--border); }
+.module-list button {
+  display: grid; grid-template-columns: 50px minmax(0,1fr) auto; width: 100%; gap: .65em;
+  padding: .45em; align-items: center; background: transparent; color: inherit; text-align: left;
+  border: 0; border-bottom: 1px solid var(--border); font: inherit; cursor: pointer;
+}
+.module-list button:hover, .module-list button[aria-pressed=true] { background: #60a5fa25; }
+.module-list button[aria-pressed=true] { box-shadow: inset 3px 0 var(--accent); }
+.module-list :is(strong,small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gallery-preview {
+  display: grid; place-items: center; position: relative; overflow: hidden; border-radius: .4em;
+  aspect-ratio: 5/4; width: 100%; background: var(--panel); color: var(--accent);
+}
+.gallery-preview img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; background: var(--panel); }
+.gallery-preview img[hidden] { display: none; }
+.gallery-cards {
+  display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,116px),1fr));
+  align-content: start; gap: 8px; padding: 2px;
+}
+.gallery-cards .anchor-result { display: flex; flex-direction: column; position: relative; }
+.gallery-cards .anchor-result button:first-child {
+  flex: 1; display: block; text-align: center; font-size: .85em; border: 1px solid var(--border); border-radius: .55em;
+  padding: 4px 4px .6em;
+}
+.gallery-cards .gallery-preview { margin-bottom: .45em; }
+.gallery-cards .anchor-result button[aria-pressed=true] { border-color: var(--accent); }
+.gallery-cards .anchor-result button:nth-child(2) {
+  position: absolute; top: 5px; right: 5px; width: 30px; min-height: 30px; padding: 0;
+  background: #111827ce; border-radius: .35em; color: white;
+}
+.gallery-cards .anchor-result button:nth-child(2):hover { background: #2563eb; }
+.gallery-cards .anchor-jump { font-size: .8em; text-align: center; }

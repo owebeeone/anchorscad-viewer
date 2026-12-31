@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target":"ES2022", "lib":["ES2022","DOM","DOM.Iterable"],
+    "types":["vite/client"], "allowImportingTsExtensions":true,
+    "noUnusedLocals":false, "noUnusedParameters":false,
+    "paths": {
+      "@grythjs/plugin-api":["../../chopstitch-wz/gryth-ui/packages/plugin-api/src/index.ts"],
+      "@grythjs/desktop":["../../chopstitch-wz/gryth-ui/packages/desktop/src/index.ts"],
+      "@grythjs/desktop/responsive":["../../chopstitch-wz/gryth-ui/packages/desktop/src/responsive/runtime.ts"],
+      "@grythjs/desktop/responsive-model":["../../chopstitch-wz/gryth-ui/packages/desktop/src/responsive/model.ts"],
+      "@grythjs/desktop/layout":["../../chopstitch-wz/gryth-ui/packages/desktop/src/layoutDocument.ts"],
+      "@grythjs/plugin-settings":["../../chopstitch-wz/gryth-ui/packages/plugins/settings/src/index.ts"],
+      "@grythjs/plugin-settings/*":["../../chopstitch-wz/gryth-ui/packages/plugins/settings/src/*"],
+      "@owebeeone/grip-react":["../../chopstitch-wz/grip-react/dist/index.d.ts"],
+      "@owebeeone/grip-core":["../../chopstitch-wz/grip-core/dist/index.d.ts"],
+      "@owebeeone/glade-decl":["../../chopstitch-wz/glade-decl-ts/src/index.ts"],
+      "@owebeeone/glade-decl/assistance":["../../chopstitch-wz/glade-decl-ts/src/assistance/index.ts"],
+      "@owebeeone/glial-runtime":["../../chopstitch-wz/glial/src/index.ts"],
+      "@owebeeone/glial-runtime/*":["../../chopstitch-wz/glial/src/*"],
+      "@glade/client-ts/*":["../../chopstitch-wz/glade/client-ts/*"],
+      "@assistance/*":["../../chopstitch-wz/glial-assistance-mcp/src/*"],
+      "@wire/*":["../../chopstitch-wz/taut/corpus/*"],
+      "react":["../../chopstitch-wz/chopstitch-ui/node_modules/@types/react"],
+      "react/*":["../../chopstitch-wz/chopstitch-ui/node_modules/@types/react/*"],
+      "react-dom/*":["../../chopstitch-wz/chopstitch-ui/node_modules/@types/react-dom/*"]
+    }
+  },
+  "include":["src/v2"], "exclude":[]
+}

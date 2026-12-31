@@ -2,16 +2,18 @@
 import { Canvas, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Stage, ArcballControls, GizmoHelper, GizmoViewport } from '@react-three/drei';
-import { GLTFLoader, ThreeMFLoader, type ArcballControls as Arcball } from 'three-stdlib';
+import { GLTFLoader, type ArcballControls as Arcball } from 'three-stdlib';
 import { Suspense, useRef, useLayoutEffect, useState } from 'react';
 import { fitCenteredCamera, previewCamera } from './fitCenteredCamera';
+import { PreviewThreeMFLoader } from './PreviewThreeMFLoader';
+import { applyGlbDepth } from './glbDepth';
 import ViewerControls from './ViewerControls';
 import { useGripSetter } from '@owebeeone/grip-react';
 import { MODEL_LOAD_ERROR_TAP } from '../../grips';
 import ErrorBoundary from '../ErrorBoundary';
 
 function ThreeMFModel({ url }: { url: string }) {
-    const scene = useLoader(ThreeMFLoader, url);
+    const scene = useLoader(PreviewThreeMFLoader, url);
 
     
     // Normalize materials to reduce specular tinting and disable tone mapping
@@ -34,6 +36,7 @@ function ThreeMFModel({ url }: { url: string }) {
 
 function GlbModel({ url }: { url: string }) {
     const { scene } = useLoader(GLTFLoader, url);
+    useLayoutEffect(() => applyGlbDepth(scene), [scene]);
     // Undo the exporter's Y-up metres without modifying cached nodes or split normals.
     return (
         <FittedScene>
@@ -69,6 +72,7 @@ function FittedScene({ children }: { children: React.ReactNode }) {
 type SceneProps = { url: string; format: '3MF' | 'GLB'; pngPath?: string };
 
 export default function SceneViewer({ url, format, pngPath }: SceneProps) {
+    const glb = format === 'GLB';
     const extension = format.toLowerCase();
     const glRef = useRef<any>(null);
     const invalidateRef = useRef<(() => void) | null>(null);
@@ -146,17 +150,17 @@ export default function SceneViewer({ url, format, pngPath }: SceneProps) {
                     onCreated={handleCreated}
                     camera={previewCamera}
                 >
-                    <ambientLight intensity={0.5} color={0xafffff} />
+                    <ambientLight intensity={glb ? 0.4 : 0.5} color={glb ? 0xffffff : 0xafffff} />
                     <directionalLight 
                         position={[5, 5, 5]} 
-                        intensity={2.3} 
-                        color={0xafffff}
+                        intensity={glb ? 1.5 : 2.3}
+                        color={glb ? 0xffffff : 0xafffff}
                         castShadow
                     />
                     <directionalLight 
                         position={[-3, -3, 2]} 
-                        intensity={3.6} 
-                        color={0xa0c0af}
+                        intensity={glb ? 1.9 : 3.6}
+                        color={glb ? 0xffffff : 0xa0c0af}
                     />
 
                     <Suspense fallback={null}>

@@ -1,0 +1,37 @@
+.scene-stage { container-type: inline-size; }
+.component-palette {
+  --cw: min(22em, 100% - 8px); --ch: min(32em, 100% - 8px);
+  position: absolute; z-index: 3; box-sizing: border-box; width: var(--cw); height: var(--ch);
+  display: flex; flex-direction: column; gap: .35em; padding: .45em; color: var(--text);
+  text-align: left; background: var(--win); border: 1px solid var(--border);
+  border-radius: .65em; box-shadow: 0 8px 30px #0006; overflow: auto; overscroll-behavior: contain;
+}
+.component-palette > * { flex-shrink: 0; }
+.component-head, .component-options, .component-actions, .component-row { display: flex; gap: .25em; align-items: center; }
+.component-head { position: sticky; top: 0; z-index: 1; background: var(--win); }
+.component-head button { min-width: 2.25em; }
+.component-head .component-grip {
+  min-width: 0; flex: 1; text-align: left; cursor: grab; touch-action: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.component-options, .component-actions { flex-wrap: wrap; }
+.component-actions button { font-size: .85em; flex: auto; }
+.component-options input {
+  min-width: 6em; width: 6em; flex: 1; padding: .55em; border-radius: .4em;
+  background: var(--panel); color: inherit; border: 1px solid var(--border);
+}
+.component-tree { position: relative; flex: 1; min-height: 5em; overflow: auto; overscroll-behavior: contain; }
+.component-row input { accent-color: var(--accent); min-width: 1em; height: 1em; cursor: pointer; }
+.component-row button { background: transparent; border: 0; flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.component-row button:hover { background: var(--panel); }
+.component-row button[aria-pressed=true] { background: color-mix(in srgb,var(--accent) 30%,var(--win)); }
+.component-properties { max-height: 28%; overflow: auto; padding: .45em; background: var(--panel); overflow-wrap: anywhere; }
+.component-properties dl { margin: 0; font-size: .85em; }
+.component-properties dt { font-weight: bold; }
+.component-properties dd { margin: 0 0 .4em; white-space: pre-wrap; }
+.component-restore { position: absolute; top: .5em; left: .5em; z-index: 3; }
+.component-return { display: none; }
+@container (max-width: 450px) {
+  .component-return { display: block; }
+  .component-row button { min-height: 40px; }
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AnchorSCAD Browser</title>
+  <link rel="icon" type="image/svg+xml" href="../anchor-icon.svg">
+  <style>
+    html,body,#root {margin:0;height:100%;background:#111827;color:#d1d5db}
+    #startup {height:100%;display:grid;place-content:center;justify-items:center;gap:16px;font:16px system-ui;animation:wait .5s step-end}
+    @keyframes wait {from {opacity:0} to {opacity:1}}
+  </style>
+</head>
+<body>
+  <div id="root"><div id="startup" role="status"><img src="../anchor-icon.svg" width="64" alt="">Loading AnchorSCAD Browser…</div></div>
+  <script type="module" src="../src/v2/main.ts"></script>
+</body>
+</html>
